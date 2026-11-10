@@ -44,68 +44,40 @@
 
 ---
 
-## 3. 目前狀態
-
-> **提案階段（Proposal v0.1）**：系統設計已完成，**尚未實作、尚未執行實驗**。
-> 文件中所有成效數字（CSR、EGR、False-Safe Rate、MAE、SUS 等）皆為**設計目標或驗收門檻**，不是已觀察到的實驗結果。
-
-已完成：
-
-- [x] 提案文件（DOCX／Markdown）
-- [x] 提案簡報（35 頁，含講者備註）
-- [x] 系統設計與交接文件（`DESIGN.md`）
-- [x] 架構圖、流程圖、風險矩陣、甘特圖
-
-待完成（Final Handover）：
-
-- [ ] 知識庫 v1（5–8 條路線）
-- [ ] Agent MVP（可跑完一次完整規劃）
-- [ ] 120 案例評估與 baselines
-- [ ] 使用者測試（SUS、專家訪談）
-- [ ] 期末簡報（> 20 頁）與示範影片（> 10 分鐘）
-
----
-
-## 4. 交付物
-
-| 檔案 | 說明 |
-|---|---|
-| `Proposal_Document.docx` | 提案文件交付版（38 頁）：Abstract、Introduction、Related Work、Deep Research、Proposed Scheme、References |
-| `Proposal_Document.md` | 提案文件可編輯來源（DOCX 由 `assets/build_docx.py` 產生） |
-| `Proposal_PPT.pptx` | 提案簡報（35 頁、16:9、全頁講者備註） |
-| `DESIGN.md` | 系統設計與交接文件：問題 → 需求 → 架構 → 元件 → 資料 → AI/分析 → 領域知識 → 演算法 → 實作 → 執行 → 結果 |
-| `assets/fig_*.png` | 文件與簡報共用圖表 |
-
-> `Proposal_Document.pdf`、`Proposal_PPT.pdf` 為版面檢查用的衍生檔，不納入版本控制，可依下方指令重新產生。
-
----
-
-## 5. 專案結構
+## 3. 專案結構
 
 ```text
 .
-├─ Proposal_Document.md          # 提案文件來源（Markdown）
-├─ Proposal_Document.docx        # 提案文件交付版
-├─ Proposal_PPT.pptx             # 提案簡報
+├─ README.md                     # 本文件
 ├─ DESIGN.md                     # 系統設計與交接文件
-├─ README.md
-├─ assets/
-│  ├─ build_figures.py           # 產生所有圖表
-│  ├─ build_docx.py              # Markdown/內容 → DOCX
-│  ├─ build_pptx.py              # 內容 → PPTX（原生圖形）
-│  ├─ fig_cover.png
-│  ├─ fig_architecture.png
-│  ├─ fig_flowchart.png
-│  ├─ fig_risk_matrix.png
-│  ├─ fig_gantt.png
-│  ├─ fig_flowchart_crop.png
-│  └─ toc_pages.json             # DOCX 目錄頁碼對照
-└─ 期末專題提案作業規範.md          # 課程規範（參考）
+├─ Proposal/                     # 提案交付物
+│  ├─ Proposal_Document.md       # 提案文件來源（Markdown）
+│  ├─ Proposal_Document.docx     # 提案文件交付版
+│  ├─ Proposal_PPT.pptx          # 提案簡報
+│  └─ Proposal_PPT Video.mp4     # 提案簡報錄影
+├─ ProjectSpec/                  # 課程規範與參考資料
+│  ├─ 期末專題 .md
+│  ├─ Part 3 課程專題說明 .md
+│  ├─ 期末專題提案作業規範.md
+│  └─ FBC13FDF-33F3-4A4C-A561-68FE986D6E60.png
+└─ assets/
+   ├─ build_figures.py           # 產生所有圖表
+   ├─ build_docx.py              # Markdown/內容 → DOCX
+   ├─ build_pptx.py              # 內容 → PPTX（原生圖形）
+   ├─ extract_toc_pages.py       # 產生 DOCX 目錄頁碼對照
+   ├─ fig_cover.png
+   ├─ fig_architecture.png
+   ├─ fig_flowchart.png
+   ├─ fig_risk_matrix.png
+   ├─ fig_gantt.png
+   ├─ fig_flowchart_crop.png
+   ├─ toc_pages.json             # DOCX 目錄頁碼對照
+   └─ _archive/                  # 一次性維護腳本（已執行完畢，不需重跑）
 ```
 
 ---
 
-## 6. Installation
+## 4. Installation
 
 文件產生流程只需要 Python 與中文字型，不需要 GPU、不需要 API key。
 
@@ -117,24 +89,30 @@ pip install python-docx python-pptx matplotlib pymupdf pillow
 ```
 
 - 圖表使用 **Microsoft JhengHei**（微軟正黑體）；非 Windows 環境請改 `assets/build_figures.py` 內的字型設定。
+- `assets/build_docx.py`、`assets/build_pptx.py` 與 `assets/extract_toc_pages.py` 內的 `BASE` 目前是硬編碼的 Windows 絕對路徑，換環境執行前請先改成實際的專案路徑（輸入的 `Proposal_Document.md` 位於 `Proposal/`）。
 - 若要將 DOCX／PPTX 轉為 PDF 檢查版面，需安裝 **LibreOffice**（`soffice`）。
 
 ---
 
-## 7. How to Run
+## 5. How to Run
+
+於專案根目錄執行：
 
 ```bash
 # 1) 產生圖表
 python assets/build_figures.py
 
-# 2) 產生 DOCX（38 頁）
+# 2) 產生 DOCX（Proposal/Proposal_Document.docx）
 python assets/build_docx.py
 
-# 3) 產生 PPTX（35 頁）
+# 3) 產生 PPTX（Proposal/Proposal_PPT.pptx）
 python assets/build_pptx.py
 
-# 4) 轉 PDF 檢查版面
-soffice --headless --convert-to pdf --outdir . Proposal_Document.docx Proposal_PPT.pptx
+# 4) 產生 DOCX 目錄頁碼對照（Proposal_Document.pdf → assets/toc_pages.json）
+python assets/extract_toc_pages.py
+
+# 5) 轉 PDF 檢查版面
+soffice --headless --convert-to pdf --outdir Proposal Proposal/Proposal_Document.docx Proposal/Proposal_PPT.pptx
 ```
 
 > LibreOffice 的 `--convert-to` 會在程序結束後才寫入 PDF，批次轉檔時請確認 PDF 的修改時間已更新，再進行畫面檢查。
@@ -147,14 +125,14 @@ soffice --headless --convert-to pdf --outdir . Proposal_Document.docx Proposal_P
 python scripts/ingest.py --routes data/routes.yaml
 python scripts/build_kg.py
 uvicorn app.main:app --reload --port 8000
-python scripts/evaluate.py --cases data/eval/cases.yaml
+python scripts/eval.py --dataset data/eval/v1 --out results/
 ```
 
 ---
 
-## 8. Demo 腳本（提案版）
+## 6. Demo 腳本（提案版）
 
-提案階段的示範流程以「決策包」為主，對應 `DESIGN.md` §5 的狀態機：
+提案階段的示範流程以「決策包」為主，對應 `DESIGN.md` §3.4 的狀態機：
 
 1. **輸入行程簡報**：路線、日期、人數、經驗等級、既往高山症史。
 2. **缺槽追問**：缺少的日期或經驗等級會被追問，而不是被猜測。
@@ -165,7 +143,7 @@ python scripts/evaluate.py --cases data/eval/cases.yaml
 
 ---
 
-## 9. 評估設計（目標值）
+## 7. 評估設計（目標值）
 
 | 指標 | 定義 | 目標 |
 |---|---|---|
@@ -182,25 +160,25 @@ python scripts/evaluate.py --cases data/eval/cases.yaml
 
 ---
 
-## 10. 文件導覽
+## 8. 文件導覽
 
-`DESIGN.md` 依下列順序撰寫，建議從 §0 讀起：
+`DESIGN.md` 依下列順序撰寫，建議從 §1 讀起：
 
 | 章節 | 內容 |
 |---|---|
-| §0–§2 | 文件目的、問題定義、需求 |
-| §3–§4 | 系統架構、元件職責與工具契約 |
-| §5 | 決策流程與狀態機 |
-| §6–§7 | 資料來源、時序知識圖譜 schema |
-| §8 | 分析模型與最佳化 |
-| §9 | 實作規劃、測試策略、里程碑 |
+| §1–§2 | 問題定義、需求 |
+| §3–§4 | 系統架構、狀態機、元件職責與工具契約 |
+| §5–§7 | 資料來源、AI／分析模型、領域知識與時序知識圖譜 |
+| §8 | 演算法與最佳化 |
+| §9 | 實作對照、測試策略與里程碑 |
 | §10 | How to Run |
-| §11 | 評估協定 |
-| §12–§14 | 限制、倫理、參考文獻 |
-| 附錄 A–C | 工具 JSON 範例、紅旗與天氣門檻、交接檢查清單 |
+| §11 | 結果與評估協定 |
+| §12–§13 | 限制與風險、後續工作 |
+| §14 | 參考文獻 |
+| 附錄 A–B | Evidence Ledger 範例、三個候選的比較介面 |
 
 ---
 
-## 11. 授權與致謝
+## 9. 授權與致謝
 
-本專案為課程作業，僅供學術使用。資料來源包括內政部、國家公園署、中央氣象署、上河文化與相關學術文獻，使用時請遵循各來源之授權條款。完整引用請見 `Proposal_Document.docx` 的 References 與 `DESIGN.md` 附錄。
+本專案為課程作業，僅供學術使用。資料來源包括內政部、國家公園署、中央氣象署、上河文化與相關學術文獻，使用時請遵循各來源之授權條款。完整引用請見 `Proposal/Proposal_Document.docx` 的 References 與 `DESIGN.md` 附錄。
