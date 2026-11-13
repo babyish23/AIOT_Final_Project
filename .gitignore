@@ -3,8 +3,7 @@
 assets/qa/
 assets/toc_pages.json.bak
 
-# ---- 大型媒體檔（超過 GitHub 100MB 上限，不納入版控）----
-Proposal/Proposal_PPT Video.mp4
+# ---- 大型媒體檔改由 Git LFS 追蹤（見 .gitattributes）----
 
 # ---- Python ----
 __pycache__/
