@@ -23,6 +23,11 @@ venv/
 .env.*
 !.env.example
 
+# ---- 原型執行產出 ----
+data/processed/
+data/kg/
+results/
+
 # ---- 作業系統 ----
 Thumbs.db
 Desktop.ini

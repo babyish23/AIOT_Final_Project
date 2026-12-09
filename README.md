@@ -50,6 +50,11 @@
 .
 ├─ README.md                     # 本文件
 ├─ DESIGN.md                     # 系統設計與交接文件
+├─ app/                          # 規劃 API、分析引擎、紅旗與證據帳
+├─ web/                          # 行前規劃台（網站）
+├─ data/                         # 路線、天氣情境、知識卡快照
+├─ scripts/                      # ingest、build_kg、eval
+├─ tests/                        # 引擎自測
 ├─ Proposal/                     # 提案交付物
 │  ├─ Proposal_Document.md       # 提案文件來源（Markdown）
 │  ├─ Proposal_Document.docx     # 提案文件交付版
@@ -117,16 +122,27 @@ soffice --headless --convert-to pdf --outdir Proposal Proposal/Proposal_Document
 
 > LibreOffice 的 `--convert-to` 會在程序結束後才寫入 PDF，批次轉檔時請確認 PDF 的修改時間已更新，再進行畫面檢查。
 
-### 未來的系統指令（尚未實作）
+### 啟動規劃台（網站）
 
-以下介面為 `DESIGN.md` §10.2 的約定，**目前不存在**：
+在專案根目錄：
 
 ```bash
-python scripts/ingest.py --routes data/routes.yaml
+python -m venv .venv
+.venv\Scripts\activate            # Windows
+pip install -r requirements.txt
+python scripts/ingest.py
 python scripts/build_kg.py
-uvicorn app.main:app --reload --port 8000
-python scripts/eval.py --dataset data/eval/v1 --out results/
+python -m uvicorn app.main:app --port 8000
 ```
+
+瀏覽器打開 `http://127.0.0.1:8000`。不需要 API 金鑰：天氣是可切換的情境快照，不會假裝已經連上氣象署。
+
+```bash
+python -m unittest tests.test_engine
+python scripts/eval.py
+```
+
+`scripts/eval.py` 寫出的是 10 則原型自測，用來確認紅旗不會被說成可以出發。這不是 `DESIGN.md` §11 的 120 案例正式實驗。
 
 ---
 
