@@ -1,10 +1,18 @@
 """給 GitHub Pages 用的同一套引擎。瀏覽器把請求編成 JSON 傳進來。"""
 
 import json
+import os
 from urllib.parse import parse_qs, urlparse
 
-from app.data_store import public_route, route_by_id, routes, routes_doc
+from app.data_store import DATA, public_route, route_by_id, routes, routes_doc
 from app.eval.runner import run as run_eval
+from app.tools.cwa import enable_live
+
+if (DATA / "cwa_live.json").exists() and not os.environ.get("CWA_API_KEY"):
+    os.environ["TRAILGUARD_CWA"] = "file"
+else:
+    enable_live()
+
 from app.iot.sensors import read_sensors
 from app.knowledge.kg import build_graph, query_facts
 from app.knowledge.rag import search

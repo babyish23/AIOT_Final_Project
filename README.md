@@ -135,7 +135,7 @@ python scripts/build_kg.py
 python -m uvicorn app.main:app --port 8000
 ```
 
-瀏覽器打開 `http://127.0.0.1:8000`。已部署的同一套網站：<https://babyish23.github.io/AIOT_Final_Project/>。不需要 API 金鑰：天氣是可切換的情境快照，不會假裝已經連上氣象署。GitHub Pages 版在瀏覽器裡跑同一支 Python 引擎，第一次開啟要多等十幾秒。
+瀏覽器打開 `http://127.0.0.1:8000`。已部署的同一套網站：<https://babyish23.github.io/AIOT_Final_Project/>。把氣象署金鑰放在 `.env` 的 `CWA_API_KEY`，晴穩就會讀鄉鎮未來一週預報；金鑰不會寫進頁面。颱風、雷雨、強風、封閉仍是可重現的情境快照。GitHub Pages 版在瀏覽器裡跑同一支 Python 引擎，第一次開啟要多等十幾秒，晴穩用的是部署時抓下的預報。
 
 ```bash
 python -m unittest tests.test_engine

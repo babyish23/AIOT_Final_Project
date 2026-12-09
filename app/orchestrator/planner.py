@@ -57,19 +57,23 @@ def _blank(status: str, state: str, brief: dict, question: dict | None, trace: l
     }
 
 
-def _meta(scenario: str, seed: int) -> dict:
+def _meta(scenario: str, seed: int, weather: dict | None = None) -> dict:
     routes_version = routes_doc()["version"]
+    label = SCENARIO_LABEL.get(scenario, scenario)
+    if weather and weather.get("assumption"):
+        assumption = weather["assumption"]
+        snapshot_id = f"{routes_version}+{weather.get('version', 'weather')}"
+    else:
+        assumption = f"天氣使用「{label}」情境快照，不是出發日的中央氣象署預報。出發前 48 小時要整包重算。"
+        snapshot_id = f"{routes_version}+weather-snap-2026-10-31"
     return {
-        "snapshot_id": f"{routes_version}+weather-snap-2026-10-31",
+        "snapshot_id": snapshot_id,
         "seed": seed,
         "hiking_version": HIKING_VERSION,
         "weight_version": WEIGHT_VERSION,
         "scenario": scenario,
-        "scenario_label": SCENARIO_LABEL.get(scenario, scenario),
-        "weather_assumption": (
-            f"天氣使用「{SCENARIO_LABEL.get(scenario, scenario)}」情境快照，"
-            "不是出發日的中央氣象署預報。出發前 48 小時要整包重算。"
-        ),
+        "scenario_label": label,
+        "weather_assumption": assumption,
         "disclaimer": "這是行前決策支援，不是領隊、不是醫療診斷、也不保證安全。最後決定權在隊伍自己。",
     }
 
@@ -266,7 +270,7 @@ def plan(req: PlanRequest) -> dict:
     )
 
     t0 = time.perf_counter()
-    weather = resolve_weather(route["region"], brief["scenario"])
+    weather = resolve_weather(route["region"], brief["scenario"], brief.get("start_date"))
     closed = brief["scenario"] == "closure"
     knowledge = search(
         " ".join(
@@ -286,7 +290,8 @@ def plan(req: PlanRequest) -> dict:
             "stage": "Acquire",
             "detail": (
                 f"讀取 {route['name']} 路線快照、{weather['label']}「{SCENARIO_LABEL[brief['scenario']]}」天氣、"
-                f"知識卡 {len(knowledge)} 筆。未連接氣象署即時 API。"
+                f"知識卡 {len(knowledge)} 筆。"
+                + ("已讀中央氣象署一週預報。" if weather.get("live") else "這次不是氣象署即時預報。")
             ),
             "ms": max(1, int((time.perf_counter() - t0) * 1000)),
         }
@@ -333,7 +338,7 @@ def plan(req: PlanRequest) -> dict:
 
     t0 = time.perf_counter()
     recommended = _recommend(decorated, brief["fitness"], ams["level"])
-    decision = _decide(brief, route, decorated, flags, ams, recommended)
+    decision = _decide(brief, route, decorated, flags, ams, recommended, weather)
     if recommended is None:
         feasible_ids = [item["id"] for item in decorated if item["feasible"]]
         recommended = feasible_ids[0] if feasible_ids else decorated[0]["id"]
@@ -397,7 +402,7 @@ def plan(req: PlanRequest) -> dict:
         },
         "drivers": estimate["drivers"],
         "assumptions": estimate["assumptions"] + brief["assumptions"],
-        "meta": _meta(brief["scenario"], brief["seed"]),
+        "meta": _meta(brief["scenario"], brief["seed"], weather),
     }
 
 
@@ -416,7 +421,7 @@ def _understand_text(brief: dict, route: dict | None) -> str:
     return "辨識為 " + "、".join(parts) + "。"
 
 
-def _decide(brief, route, candidates, flags, ams, recommended) -> dict:
+def _decide(brief, route, candidates, flags, ams, recommended, weather) -> dict:
     if flags:
         return {
             "verdict": "NO_GO",
@@ -467,7 +472,10 @@ def _decide(brief, route, candidates, flags, ams, recommended) -> dict:
         reasons.append("建議的走法不含登頂。")
     if not reasons and verdict == "GO":
         reasons.append("紅旗沒有成立，許可與床位的前提也滿足，建議走法趕得上各日最晚到達。")
-        reasons.append("這個 GO 只在本次天氣快照的假設下成立。")
+        if weather.get("live"):
+            reasons.append("這個 GO 依這次抓到的氣象署預報成立，預報更新後要重算。")
+        else:
+            reasons.append("這個 GO 只在本次天氣快照的假設下成立。")
     return {"verdict": verdict, "headline": headline, "reasons": reasons}
 
 
@@ -501,10 +509,10 @@ def _record(ledger, brief, route, weather, estimate, ams, candidates, decision, 
         f"{weather['label']}／{SCENARIO_LABEL[brief['scenario']]}",
         weather["source_name"],
         weather["source_url"],
-        "scenario-snapshot",
+        weather.get("tier", "scenario-snapshot"),
         weather["issued_at"],
-        0.45,
-        note="原型情境，未呼叫即時 API",
+        0.7 if weather.get("live") else 0.45,
+        note=weather.get("note") or "原型情境，未呼叫即時 API",
     )
     ams_id = ledger.add(
         "ams",
