@@ -7,6 +7,10 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from app.api.routes import router
+from app.tools.cwa import enable_live, load_local_env
+
+load_local_env()
+enable_live()
 
 ROOT = Path(__file__).resolve().parents[1]
 WEB = ROOT / "web"

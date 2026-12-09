@@ -1,10 +1,19 @@
-"""把情境快照疊到路線所在區域。沒有金鑰就不連氣象署。"""
+"""晴穩可改讀中央氣象署一週預報。壓力情境仍疊在本地快照上。"""
 
+import os
 from copy import deepcopy
 
 from app.data_store import weather_doc
+from app.tools.cwa import forecast_for
 
 SLICES = ("night", "morning", "afternoon")
+LABELS = {
+    "normal": "晴穩",
+    "thunderstorm": "午後雷雨",
+    "typhoon": "颱風",
+    "closure": "步道封閉",
+    "high_wind": "整日強風",
+}
 
 
 def slice_for_clock(clock_min: int) -> str:
@@ -23,29 +32,22 @@ def _overlay(base: dict, extra: dict | None) -> dict:
     return merged
 
 
-def resolve_weather(region: str, scenario: str) -> dict:
-    doc = weather_doc()
-    regions = doc["regions"]
-    if region not in regions:
-        raise KeyError(region)
-    if scenario not in doc["scenarios"]:
-        raise KeyError(scenario)
-    base = regions[region]
-    overlay = doc["scenarios"][scenario] or {}
-    slices = {}
-    for name in SLICES:
-        slices[name] = _overlay(base[name], overlay.get(name))
+def _pack(region: str, scenario: str, base_label: str, slices: dict, overlay: dict, meta: dict) -> dict:
     return {
         "region": region,
-        "label": base["label"],
+        "label": base_label,
         "scenario": scenario,
         "typhoon": bool(overlay.get("typhoon", False)),
         "heavy_rain": bool(overlay.get("heavy_rain", False)),
-        "issued_at": doc["issued_at"],
-        "valid_hours": doc["valid_hours"],
-        "source_name": doc["source_name"],
-        "source_url": doc["source_url"],
-        "version": doc["version"],
+        "issued_at": meta["issued_at"],
+        "valid_hours": meta.get("valid_hours", 12),
+        "source_name": meta["source_name"],
+        "source_url": meta["source_url"],
+        "version": meta["version"],
+        "note": meta["note"],
+        "tier": meta["tier"],
+        "live": meta["live"],
+        "assumption": meta["assumption"],
         "slices": slices,
         "planning": {
             "precip": max(slices[name]["precip"] for name in SLICES),
@@ -55,6 +57,42 @@ def resolve_weather(region: str, scenario: str) -> dict:
             "vis_m": min(slices[name]["vis_m"] for name in SLICES),
         },
     }
+
+
+def resolve_weather(region: str, scenario: str, start_date: str | None = None) -> dict:
+    doc = weather_doc()
+    regions = doc["regions"]
+    if region not in regions:
+        raise KeyError(region)
+    if scenario not in doc["scenarios"]:
+        raise KeyError(scenario)
+    base = regions[region]
+    overlay = doc["scenarios"][scenario] or {}
+    name = LABELS.get(scenario, scenario)
+    snapshot_meta = {
+        "issued_at": doc["issued_at"],
+        "valid_hours": doc["valid_hours"],
+        "source_name": doc["source_name"],
+        "source_url": doc["source_url"],
+        "version": doc["version"],
+        "note": "原型情境，未呼叫即時 API",
+        "tier": "scenario-snapshot",
+        "live": False,
+        "assumption": (
+            f"天氣使用「{name}」情境快照，不是出發日的中央氣象署預報。出發前 48 小時要整包重算。"
+        ),
+    }
+    if scenario == "normal" and os.environ.get("TRAILGUARD_CWA"):
+        live = forecast_for(region, start_date)
+        if live and live.get("covered"):
+            return _pack(region, scenario, live["label"], live["slices"], {}, live | {"live": True})
+        if live and not live.get("covered"):
+            snapshot_meta["assumption"] = (
+                f"出發日不在中央氣象署這一週預報內（{live['span']}），"
+                "所以這次仍用「晴穩」情境快照，不是該日的預報。"
+            )
+    slices = {name: _overlay(base[name], overlay.get(name)) for name in SLICES}
+    return _pack(region, scenario, base["label"], slices, overlay, snapshot_meta)
 
 
 def window_score(sl: dict) -> float:

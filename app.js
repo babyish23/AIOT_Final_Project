@@ -256,7 +256,7 @@ function viewPlan() {
           <label>過去有高山症<select id="prior_ams">${opt("", "尚未說明", b.prior_ams)}${opt("no", "沒有", b.prior_ams)}${opt("yes", "有", b.prior_ams)}</select></label>
           <label>入園許可<select id="has_permit">${opt("", "尚未說明", b.has_permit)}${opt("yes", "已取得", b.has_permit)}${opt("no", "還沒有", b.has_permit)}</select></label>
           <label>山屋床位<select id="has_hut">${opt("", "尚未說明", b.has_hut)}${opt("yes", "已有床位", b.has_hut)}${opt("no", "沒有床位", b.has_hut)}</select></label>
-          <label>天氣情境<select id="scenario">${opt("normal", "晴穩快照", b.scenario)}${opt("thunderstorm", "午後雷雨", b.scenario)}${opt("typhoon", "颱風", b.scenario)}${opt("closure", "步道封閉", b.scenario)}${opt("high_wind", "整日強風", b.scenario)}</select></label>
+          <label>天氣情境<select id="scenario">${opt("normal", "晴穩／氣象署一週", b.scenario)}${opt("thunderstorm", "午後雷雨", b.scenario)}${opt("typhoon", "颱風", b.scenario)}${opt("closure", "步道封閉", b.scenario)}${opt("high_wind", "整日強風", b.scenario)}</select></label>
           <label class="checks"><input id="late_start" type="checkbox" ${b.lateStart ? "checked" : ""}> 登頂日 08:00 才出發</label>
           <div>
             <div class="muted">目前症狀</div>
@@ -341,7 +341,7 @@ function viewAbout() {
     ["②", "互動", "這個網站：一句話、表單、示範情境。缺資料就追問，不先猜。"],
     ["③", "代理人", "理解 → 規劃 → 取得 → 分析 → 生成 → 驗證。流程會顯示在每次規劃的上方。"],
     ["④", "六項能力", "對話、知識、感知、分析、判斷、呈現。首頁的六張卡片對應到實際功能。"],
-    ["⑤", "資料與工具", "路線快照、天氣情境、知識卡、時序圖譜、感測模擬。沒有金鑰就不會假裝連上氣象署。"],
+    ["⑤", "資料與工具", "路線快照、中央氣象署鄉鎮一週預報、壓力情境、知識卡、時序圖譜、感測模擬。金鑰只放在環境變數，不進頁面。"],
     ["⑥", "分析引擎", "Tobler 與蒙地卡羅、天氣窗、高山症篩檢、加權風險、三個候選。紅旗不進平均。"],
     ["⑦", "呈現", "候選卡、海拔剖面、檢查表、緊急卡、證據帳、警示。"],
     ["⑧", "領域", "臺灣高山，不是通用旅遊聊天。許可、床位、午後雷雨和高山症是硬的領域約束。"],
@@ -358,7 +358,8 @@ function viewAbout() {
       <article class="panel" style="margin-top:16px">
         <h3>誰做的、哪些還沒做</h3>
         <p>物聯網應用與資料分析，陳煥教授。組員：陳俊安、廖家暉、温偉成、郭冠良。</p>
-        <p>已經可跑的是單機原型：本地快照、規則化知識檢索、可重現的步程與紅旗。還沒有接上氣象署即時 API、國家公園抽籤系統，也還沒有完成設計文件裡的 120 案例對照實驗。權重版本 w-v0.1 尚未經專家校準。</p>
+        <p>晴穩走法已接上中央氣象署鄉鎮未來一週預報。代表點是鄰近公所，不是山屋；這份資料沒有陣風和實測能見度，雷雨與能見度依天氣現象推估。出發日若超出這一週，就退回晴穩快照。颱風、午後雷雨、強風、步道封閉仍是可重現的壓力情境，不是那一天的預報。</p>
+        <p>國家公園抽籤系統還沒接。設計文件裡的 120 案例對照實驗還沒做。權重版本 w-v0.1 尚未經專家校準。感測仍是模擬。</p>
         <p>緊急電話只寫 119。各管理處分機以當天官方網頁為準，避免在緊急卡上放未經核對的號碼。</p>
       </article>
     </section>`;
