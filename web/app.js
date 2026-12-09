@@ -38,6 +38,76 @@ const STAGES = {
 const WINDOWS = { night: "凌晨", morning: "上午", afternoon: "午後" };
 const VERDICT = { GO: "可以出發", CONDITIONAL: "有條件", HOLD: "先暫停", NO_GO: "不要出發" };
 
+const STATIC_SITE = location.hostname.endsWith("github.io") || new URLSearchParams(location.search).get("static") === "1";
+let enginePromise = null;
+
+function asset(path) {
+  const base = location.pathname.replace(/\/[^/]*$/, "/");
+  return base + String(path).replace(/^\//, "");
+}
+
+function loadScript(src) {
+  return new Promise((resolve, reject) => {
+    const script = document.createElement("script");
+    script.src = src;
+    script.onload = resolve;
+    script.onerror = () => reject(new Error("分析引擎腳本載入失敗"));
+    document.head.appendChild(script);
+  });
+}
+
+function ensureDir(fs, dir) {
+  const parts = dir.split("/").filter(Boolean);
+  let current = "";
+  parts.forEach((part) => {
+    current += `/${part}`;
+    try { fs.mkdir(current); } catch (err) { /* 目錄已存在 */ }
+  });
+}
+
+async function bootEngine() {
+  if (!enginePromise) {
+    enginePromise = (async () => {
+      await loadScript("https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js");
+      const pyodide = await loadPyodide();
+      const files = await fetch(asset("files.json")).then((res) => res.json());
+      for (const file of files) {
+        const text = await fetch(asset(file)).then((res) => {
+          if (!res.ok) throw new Error(`缺少 ${file}`);
+          return res.text();
+        });
+        ensureDir(pyodide.FS, file.split("/").slice(0, -1).join("/"));
+        pyodide.FS.writeFile(`/${file}`, text);
+      }
+      await pyodide.runPythonAsync("import sys\nsys.path.insert(0, '/')\nfrom app.static_api import handle");
+      return pyodide;
+    })().catch((err) => {
+      enginePromise = null;
+      throw err;
+    });
+  }
+  return enginePromise;
+}
+
+async function api(path, options = {}) {
+  if (!STATIC_SITE) {
+    const res = await fetch(path, options);
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.detail || "請求失敗");
+    return data;
+  }
+  const pyodide = await bootEngine();
+  const packet = JSON.stringify({
+    path,
+    body: options.body ? JSON.parse(options.body) : null,
+  });
+  pyodide.globals.set("req_json", packet);
+  const raw = await pyodide.runPythonAsync("handle(req_json)");
+  const wrapped = JSON.parse(raw);
+  if (!wrapped.ok) throw new Error(wrapped.detail || "計算失敗");
+  return wrapped.data;
+}
+
 const state = {
   view: "home",
   brief: blankBrief(),
@@ -155,7 +225,7 @@ function viewHome() {
 function viewPlan() {
   const b = state.brief;
   const resultHtml = state.loading
-    ? `<div class="panel">正在計算步程、天氣窗與紅旗…</div>`
+    ? `<div class="panel">${STATIC_SITE && !enginePromise ? "第一次開啟要先載入分析引擎，大約十幾秒。" : "正在計算步程、天氣窗與紅旗…"}</div>`
     : state.error
       ? `<div class="panel alert">${esc(state.error)}</div>`
       : state.result
@@ -513,13 +583,12 @@ async function submit(options = {}) {
   state.error = "";
   render();
   try {
-    const res = await fetch("/api/plan", {
+    const data = await api("/api/plan", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload()),
     });
-    const data = await res.json();
-    if (!res.ok) {
+    if (!data || data.detail) {
       state.result = null;
       state.error = "這次沒有算出決策包。請檢查日期、人數或路線。";
     } else {
@@ -534,7 +603,9 @@ async function submit(options = {}) {
     }
   } catch (err) {
     state.result = null;
-    state.error = "規劃服務沒有回應。請確認網站伺服器還開著。";
+    state.error = STATIC_SITE
+      ? "瀏覽器裡的分析引擎沒有跑完。請重新整理後再試一次。"
+      : "規劃服務沒有回應。請確認網站伺服器還開著。";
   } finally {
     state.loading = false;
     render();
@@ -564,8 +635,8 @@ async function loadKnowledge() {
   const route = document.querySelector("#k-route")?.value || "yushan_main";
   try {
     const [hits, graph] = await Promise.all([
-      fetch(`/api/knowledge?q=${encodeURIComponent(q)}&route_id=${encodeURIComponent(route)}`).then((r) => r.json()),
-      fetch(`/api/kg/${route}`).then((r) => r.json()),
+      api(`/api/knowledge?q=${encodeURIComponent(q)}&route_id=${encodeURIComponent(route)}`),
+      api(`/api/kg/${route}`),
     ]);
     state.knowledge = hits;
     state.graph = graph;
@@ -594,7 +665,7 @@ function startSense() {
   const pull = async () => {
     if (state.view !== "sense") return;
     state.senseTick += 1;
-    const data = await fetch(`/api/sensors?scenario=${state.senseScenario}&tick=${state.senseTick}`).then((r) => r.json());
+    const data = await api(`/api/sensors?scenario=${state.senseScenario}&tick=${state.senseTick}`);
     const box = document.querySelector("#sense-readout");
     if (!box) return;
     const s = data.station;
@@ -618,7 +689,7 @@ function startSense() {
 async function runEval() {
   const box = document.querySelector("#eval-out");
   if (box) box.innerHTML = "<div class='panel'>計算中…</div>";
-  state.evalReport = await fetch("/api/eval", { method: "POST" }).then((r) => r.json());
+  state.evalReport = await api("/api/eval", { method: "POST" });
   if (state.view === "eval") render();
 }
 

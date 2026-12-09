@@ -135,7 +135,7 @@ python scripts/build_kg.py
 python -m uvicorn app.main:app --port 8000
 ```
 
-瀏覽器打開 `http://127.0.0.1:8000`。不需要 API 金鑰：天氣是可切換的情境快照，不會假裝已經連上氣象署。
+瀏覽器打開 `http://127.0.0.1:8000`。已部署的同一套網站：<https://w115056033.github.io/AIOT_Final_Project/>。不需要 API 金鑰：天氣是可切換的情境快照，不會假裝已經連上氣象署。GitHub Pages 版在瀏覽器裡跑同一支 Python 引擎，第一次開啟要多等十幾秒。
 
 ```bash
 python -m unittest tests.test_engine

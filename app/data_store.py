@@ -1,9 +1,8 @@
 """讀取版本化的本地快照。沒有快照就拒絕計算，不用空值冒充資料。"""
 
+import json
 from functools import lru_cache
 from pathlib import Path
-
-import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "data"
@@ -21,9 +20,17 @@ RISK_WEIGHTS = {
 
 
 def _load(name: str) -> dict:
-    path = DATA / name
-    with path.open(encoding="utf-8") as handle:
-        data = yaml.safe_load(handle)
+    yaml_path = DATA / name
+    json_path = DATA / f"{Path(name).stem}.json"
+    if yaml_path.exists():
+        import yaml
+
+        with yaml_path.open(encoding="utf-8") as handle:
+            data = yaml.safe_load(handle)
+    elif json_path.exists():
+        data = json.loads(json_path.read_text(encoding="utf-8"))
+    else:
+        raise RuntimeError(f"找不到快照 {name}")
     if not isinstance(data, dict):
         raise RuntimeError(f"{name} 不是有效的快照")
     return data

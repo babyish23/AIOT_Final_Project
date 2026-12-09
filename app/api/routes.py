@@ -1,17 +1,34 @@
 """HTTP 契約。計算在 orchestrator，這裡只做轉接。"""
 
 from fastapi import APIRouter, HTTPException
+from pydantic import BaseModel, Field
 
-from app.data_store import public_route, route_by_id, routes
+from app.data_store import public_route, route_by_id, routes, routes_doc
 from app.eval.runner import run as run_eval
 from app.iot.sensors import read_sensors
 from app.knowledge.kg import build_graph, query_facts
 from app.knowledge.rag import search
 from app.orchestrator.planner import plan
 from app.schemas import PlanRequest
-from app.data_store import routes_doc
 
 router = APIRouter()
+
+
+class PlanBody(BaseModel):
+    query: str = ""
+    route_id: str | None = None
+    start_date: str | None = None
+    fitness: str | None = None
+    party_size: int | None = Field(default=None, ge=1, le=12)
+    load_kg: float | None = Field(default=None, ge=0, le=30)
+    prior_ams: bool | None = None
+    symptoms: list[str] = Field(default_factory=list)
+    has_permit: bool | None = None
+    has_hut: bool | None = None
+    gear: list[str] | None = None
+    scenario: str = "normal"
+    start_overrides: dict[str, str] = Field(default_factory=dict)
+    seed: int = 42
 
 
 @router.get("/health")
@@ -25,10 +42,10 @@ def list_routes() -> dict:
 
 
 @router.post("/plan")
-def create_plan(body: PlanRequest) -> dict:
+def create_plan(body: PlanBody) -> dict:
     if body.route_id and route_by_id(body.route_id) is None:
         raise HTTPException(status_code=400, detail="找不到這條路線")
-    return plan(body)
+    return plan(PlanRequest(**body.model_dump()))
 
 
 @router.get("/knowledge")

@@ -1,25 +1,21 @@
-"""API 與內部交換用的結構。"""
+"""行程請求。這裡不用 Pydantic，瀏覽器裡的同一套引擎才載得動。"""
 
-from typing import Literal
-
-from pydantic import BaseModel, Field
-
-Fitness = Literal["novice", "intermediate", "experienced", "leader"]
-Scenario = Literal["normal", "thunderstorm", "typhoon", "closure", "high_wind"]
+from dataclasses import dataclass, field
 
 
-class PlanRequest(BaseModel):
+@dataclass
+class PlanRequest:
     query: str = ""
     route_id: str | None = None
     start_date: str | None = None
-    fitness: Fitness | None = None
-    party_size: int | None = Field(default=None, ge=1, le=12)
-    load_kg: float | None = Field(default=None, ge=0, le=30)
+    fitness: str | None = None
+    party_size: int | None = None
+    load_kg: float | None = None
     prior_ams: bool | None = None
-    symptoms: list[str] = Field(default_factory=list)
+    symptoms: list[str] = field(default_factory=list)
     has_permit: bool | None = None
     has_hut: bool | None = None
     gear: list[str] | None = None
-    scenario: Scenario = "normal"
-    start_overrides: dict[str, str] = Field(default_factory=dict)
+    scenario: str = "normal"
+    start_overrides: dict[str, str] = field(default_factory=dict)
     seed: int = 42

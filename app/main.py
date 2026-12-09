@@ -20,4 +20,14 @@ def index() -> FileResponse:
     return FileResponse(WEB / "index.html")
 
 
+@app.get("/styles.css")
+def styles() -> FileResponse:
+    return FileResponse(WEB / "styles.css")
+
+
+@app.get("/app.js")
+def script() -> FileResponse:
+    return FileResponse(WEB / "app.js", media_type="application/javascript")
+
+
 app.mount("/static", StaticFiles(directory=WEB), name="static")
