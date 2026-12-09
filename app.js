@@ -417,7 +417,7 @@ function renderClarify(data) {
   const date = q.input === "date" ? `<label>出發日<input id="clarify-date" type="date"></label><button class="btn" type="button" data-action="clarify-date">就這一天</button>` : options;
   return `
     <div class="dialogue">${talk}</div>
-    <div class="panel"><h2 class="serif">還差一項</h2><p>一次只問一個，避免用預設值把不該放行的行程放行。</p><div class="presets">${date}</div></div>`;
+    <div class="panel"><div class="presets">${date}</div></div>`;
 }
 
 function candidateCard(item, picked, recommended, verdict) {
