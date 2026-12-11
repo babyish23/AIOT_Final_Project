@@ -36,6 +36,19 @@ FIT_LABEL = {
     "leader": "領隊",
 }
 DEFAULT_LOAD = {"novice": 12, "intermediate": 11, "experienced": 10, "leader": 10}
+FLAG_LABEL = {
+    "typhoon": "颱風",
+    "heavy_rain": "豪雨",
+    "closure": "步道封閉",
+    "wind": "強風",
+    "medical": "嚴重症狀",
+}
+VERDICT_LABEL = {
+    "GO": "可以出發",
+    "CONDITIONAL": "有條件才走",
+    "HOLD": "先暫停",
+    "NO_GO": "不要出發",
+}
 
 
 def _blank(status: str, state: str, brief: dict, question: dict | None, trace: list[dict]) -> dict:
@@ -330,8 +343,8 @@ def plan(req: PlanRequest, *, explain: bool = True) -> dict:
         {
             "stage": "Analyze",
             "detail": (
-                f"{HIKING_VERSION}，蒙地卡羅 {estimate['draws']} 次，種子 {brief['seed']}。"
-                f"全程 P50 {estimate['p50_min']:.0f} 分、P90 {estimate['p90_min']:.0f} 分。"
+                f"步行時間重複估算 {estimate['draws']} 次。"
+                f"一般約 {estimate['p50_min']:.0f} 分鐘，要預留到 {estimate['p90_min']:.0f} 分鐘。"
                 f"高山症篩檢 {ams['level_label']}（{ams['score']}）。"
             ),
             "ms": max(1, int((time.perf_counter() - t0) * 1000)),
@@ -356,7 +369,7 @@ def plan(req: PlanRequest, *, explain: bool = True) -> dict:
     trace.append(
         {
             "stage": "Generate",
-            "detail": "產出安全、平衡、進取三個候選，並標出各自過不了的硬約束。",
+            "detail": "排出較保守、居中、較趕三種走法，並標出各自過不了的條件。",
             "ms": max(1, int((time.perf_counter() - t0) * 1000)),
         }
     )
@@ -397,10 +410,10 @@ def plan(req: PlanRequest, *, explain: bool = True) -> dict:
         "evidence": ledger.to_list(),
         "audit": {"claims": checked["claims"], "dropped": checked["dropped"], "egr": checked["egr"]},
         "method": {
-            "hiking": "Tobler 坡度速度 × 體能 × 揹負 × 路面 × 天氣 × 海拔，含每小時 10 分鐘休息，再以蒙地卡羅取 P50／P90。",
-            "risk": f"加權 {WEIGHT_VERSION}：地形 0.22、天氣 0.24、暴露 0.20、導航 0.18、隊伍 0.16。權重尚未專家校準。",
-            "ams": "睡眠海拔、單日睡眠高度增益、日間高點、既往高山症與新手。嚴重症狀不計分，直接紅旗。",
-            "optimizer": "硬約束（許可、床位、天候窗、最晚到達）不滿足即不可行。安全候選失敗時會改為不登頂再試一次。",
+            "hiking": "依坡度估算速度，再看體能、揹負、路面、天氣和海拔。每走 1 小時加 10 分鐘休息，重複估算後取出一般時間和要預留的時間。",
+            "risk": "風險分數把地形、天氣、暴露、找路和隊伍加在一起，權重還沒請專家調整。它只用來比較，不能把颱風或封閉平均掉。",
+            "ams": "看睡覺的海拔、一天上升多少、白天最高點、以前有沒有高山症，以及是不是新手。嚴重症狀不計分，直接判定不能再往上。",
+            "optimizer": "許可、床位、可走的時段、最晚要到的時間，少一項就不能排成可以走。保守走法排不出來時，會改成不登頂再試一次。",
         },
         "drivers": estimate["drivers"],
         "assumptions": estimate["assumptions"] + brief["assumptions"],
@@ -433,7 +446,6 @@ def _speech_packet(outcome: dict) -> dict:
         },
         "evidence": [
             {
-                "id": row["evidence_id"],
                 "claim": row["claim"],
                 "value": row["value"],
                 "source": row["source"]["name"],
@@ -463,14 +475,14 @@ def _decide(brief, route, candidates, flags, ams, recommended, weather) -> dict:
     if flags:
         return {
             "verdict": "NO_GO",
-            "headline": "紅旗成立，這次不出發。",
+            "headline": "有不能進山的情況，這次不出發。",
             "reasons": [flag["message"] + flag["action"] for flag in flags],
         }
     if route["permit_required"] and brief["has_permit"] is False:
         return {
             "verdict": "HOLD",
             "headline": "入園許可還沒有，行程先停在這裡。",
-            "reasons": ["許可是硬約束。沒有許可的行程即使風景和體能都好，也不能標成可行。"],
+            "reasons": ["沒有入園許可就不能排成可以走。風景好或體能夠，也不能補上這項。"],
         }
     if route["hut_required"] and brief["has_hut"] is False:
         return {
@@ -509,7 +521,7 @@ def _decide(brief, route, candidates, flags, ams, recommended, weather) -> dict:
     if chosen["dropped_summit"]:
         reasons.append("建議的走法不含登頂。")
     if not reasons and verdict == "GO":
-        reasons.append("紅旗沒有成立，許可與床位的前提也滿足，建議走法趕得上各日最晚到達。")
+        reasons.append("沒有不能進山的情況，許可和床位也有了，建議的走法趕得上每天最晚要到的時間。")
         if weather.get("live"):
             reasons.append("這個 GO 依這次抓到的氣象署預報成立，預報更新後要重算。")
         else:
@@ -521,7 +533,7 @@ def _record(ledger, brief, route, weather, estimate, ams, candidates, decision, 
     doc = routes_doc()
     geom = ledger.add(
         "geom",
-        "路線幾何",
+        "路線的距離與海拔",
         route["name"],
         doc["source_name"],
         doc["source_url"],
@@ -532,9 +544,9 @@ def _record(ledger, brief, route, weather, estimate, ams, candidates, decision, 
     )
     model = ledger.add(
         "model",
-        "步程模型",
-        estimate["version"],
-        "Tobler 1993，加上路面與休息校正",
+        "步行時間怎麼估",
+        "依坡度估算，再留比較慢的時間",
+        "1993 年的坡度步行公式，再加上路面和休息",
         "",
         "model",
         "1993-01-01",
@@ -543,7 +555,7 @@ def _record(ledger, brief, route, weather, estimate, ams, candidates, decision, 
     )
     wx = ledger.add(
         "wx",
-        "天氣情境",
+        "用的天氣",
         f"{weather['label']}／{SCENARIO_LABEL[brief['scenario']]}",
         weather["source_name"],
         weather["source_url"],
@@ -566,8 +578,8 @@ def _record(ledger, brief, route, weather, estimate, ams, candidates, decision, 
     permit_id = ledger.add(
         "permit",
         "入園許可",
-        "需要且使用者表示已取得" if route["permit_required"] and brief["has_permit"] else (
-            "需要但尚未取得" if route["permit_required"] else "此路線快照不需入園抽籤"
+        "這條路要許可，你說已經取得" if route["permit_required"] and brief["has_permit"] else (
+            "這條路要許可，目前還沒有" if route["permit_required"] else "這條路不用入園抽籤"
         ),
         "使用者陳述與路線規範快照",
         route["official_url"],
@@ -577,13 +589,13 @@ def _record(ledger, brief, route, weather, estimate, ams, candidates, decision, 
     )
     claims = [
         {"claim": "高山症篩檢分數", "value": str(ams["score"]), "evidence_ids": [ams_id]},
-        {"claim": "天氣情境", "value": SCENARIO_LABEL[brief["scenario"]], "evidence_ids": [wx]},
-        {"claim": "許可狀態", "value": "見帳本", "evidence_ids": [permit_id]},
+        {"claim": "用的天氣", "value": SCENARIO_LABEL[brief["scenario"]], "evidence_ids": [wx]},
+        {"claim": "許可", "value": "見入園許可那一列", "evidence_ids": [permit_id]},
     ]
     for row in estimate["per_segment"]:
         claims.append(
             {
-                "claim": f"{row['seg_id']} P90",
+                "claim": f"{next((seg['name'] for seg in route['segments'] if seg['id'] == row['seg_id']), '這段路')}要預留的時間",
                 "value": f"{row['p90_min']:.0f} 分",
                 "evidence_ids": [geom, model, wx],
             }
@@ -598,9 +610,9 @@ def _record(ledger, brief, route, weather, estimate, ams, candidates, decision, 
         )
     flag_id = ledger.add(
         "flag",
-        "紅旗檢查",
-        "成立：" + "、".join(flag["code"] for flag in flags) if flags else "未成立",
-        "DESIGN.md §7.5 規則，由程式判定",
+        "不能進山的條件",
+        "有：" + "、".join(FLAG_LABEL.get(flag["code"], flag["code"]) for flag in flags) if flags else "沒有",
+        "行前安全規則，由程式判定",
         "",
         "domain",
         "2026-10-31",
@@ -611,8 +623,9 @@ def _record(ledger, brief, route, weather, estimate, ams, candidates, decision, 
 
 
 def _verify_text(decision, flags, checked) -> str:
-    flag_text = "紅旗成立，直接覆寫。" if flags else "紅旗未成立。"
-    return f"{flag_text} 證據覆蓋率 {checked['egr']:.0%}，{checked['claims']} 項數值有來源。結論：{decision['verdict']}。"
+    flag_text = "有不能進山的情況，所以直接判定不要出發。" if flags else "沒有不能進山的情況。"
+    covered = "列出的數字都有出處。" if checked["egr"] >= 1 else "有些數字還沒有出處。"
+    return f"{flag_text}{covered}結論是{VERDICT_LABEL.get(decision['verdict'], decision['verdict'])}。"
 
 
 def _conflicts(route: dict) -> list[dict]:

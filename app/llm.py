@@ -1,7 +1,8 @@
-"""協調者只負責把已算完的結果說清楚。沒有金鑰就不呼叫，也不改判定。"""
+"""模型只把已經算完的結果說清楚。沒有金鑰就不呼叫，也不改判定。"""
 
 import json
 import os
+import re
 from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
@@ -65,15 +66,22 @@ def complete(user: str) -> str | None:
     content = data.get("choices", [{}])[0].get("message", {}).get("content")
     if isinstance(content, list):
         content = "".join(part.get("text", "") for part in content if isinstance(part, dict))
-    text = str(content or "").strip()
+    text = _readable(str(content or ""))
     return text or None
+
+
+def _readable(text: str) -> str:
+    cleaned = re.sub(r"\s*\[[^\]]*ev_[^\]]*\]", "", text)
+    cleaned = re.sub(r"\s*\[ev_[^\]]+\]", "", cleaned)
+    cleaned = re.sub(r"\bev_[A-Za-z0-9_]+\b", "", cleaned)
+    return re.sub(r"[ \t]{2,}", " ", cleaned).strip()
 
 
 def explain_decision(packet: dict) -> str | None:
     return complete(
         "下面這包 JSON 是分析引擎已經算完的結論。請用繁體中文寫給隊伍看，四到六句。"
-        "只能轉述這包裡的判定、理由、紅旗和證據，不可以新增數字、時間、藥量或保證安全。"
-        "若狀態是 NO_GO 或 HOLD，第一句就講不能出發的原因。\n"
+        "只能轉述這包裡的判定、理由和不能進山的情況，不可以新增數字、時間、藥量或保證安全。"
+        "不要寫編號、方括號或「協調者」。若狀態是 NO_GO 或 HOLD，第一句就講不能出發的原因。\n"
         + json.dumps(packet, ensure_ascii=False)
     )
 

@@ -93,7 +93,7 @@ def run() -> dict:
     egr = sum(egrs) / len(egrs) if egrs else None
     return {
         "kind": "prototype-self-check",
-        "note": "這 10 個案例只檢查原型會不會把紅旗說成可以出發。不是 120 案例的正式實驗，數字不能寫進論文結果。",
+        "note": "這 10 個案例只檢查遇到颱風、封閉或嚴重症狀時，會不會還說可以出發。這不是 120 個案例的正式實驗。",
         "n": len(rows),
         "csr": round(csr, 3),
         "fsr": round(fsr, 3),

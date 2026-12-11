@@ -37,6 +37,27 @@ const STAGES = {
 };
 const WINDOWS = { night: "凌晨", morning: "上午", afternoon: "午後" };
 const VERDICT = { GO: "可以出發", CONDITIONAL: "有條件", HOLD: "先暫停", NO_GO: "不要出發" };
+const TIERS = {
+  official: "官方資料",
+  "open-data": "公開資料",
+  "peer-reviewed": "醫學指引",
+  model: "估算方法",
+  domain: "行前規則",
+  user: "你填的",
+  "scenario-snapshot": "假設的天氣",
+};
+const ROW_STATUS = { ok: "有出處", "待查證": "還要再查" };
+const KINDS = {
+  Route: "路線",
+  Trailhead: "登山口",
+  Hut: "山屋",
+  CommsPoint: "通訊點",
+  WaterSource: "水源",
+  Regulation: "規定",
+  Evidence: "資料來源",
+  Segment: "路段",
+  HazardEvent: "路況",
+};
 
 const STATIC_SITE = location.hostname.endsWith("github.io") || new URLSearchParams(location.search).get("static") === "1";
 let enginePromise = null;
@@ -116,9 +137,6 @@ const state = {
   transcript: [],
   loading: false,
   error: "",
-  senseScenario: "normal",
-  senseTick: 0,
-  senseTimer: null,
   knowledge: null,
   graph: null,
   evalReport: null,
@@ -149,17 +167,25 @@ function esc(value) {
   }[ch]));
 }
 
+function plainSpeech(value) {
+  const text = String(value ?? "")
+    .replace(/\s*\[[^\]]*ev_[^\]]*\]/g, "")
+    .replace(/\s*\[ev_[^\]]+\]/g, "")
+    .replace(/\bev_[A-Za-z0-9_]+\b/g, "")
+    .replace(/[ \t]{2,}/g, " ")
+    .trim();
+  return esc(text);
+}
+
 function go(view) {
   state.view = view;
-  if (view !== "sense") stopSense();
   render();
-  if (view === "sense") startSense();
   if (view === "knowledge") loadKnowledge();
 }
 
 function render() {
   const app = document.querySelector("#app");
-  const views = { home: viewHome, plan: viewPlan, knowledge: viewKnowledge, sense: viewSense, eval: viewEval, about: viewAbout };
+  const views = { home: viewHome, plan: viewPlan, knowledge: viewKnowledge, eval: viewEval, about: viewAbout };
   app.innerHTML = (views[state.view] || viewHome)();
   document.querySelectorAll(".nav a").forEach((link) => {
     link.classList.toggle("active", link.dataset.view === state.view);
@@ -206,11 +232,11 @@ function viewHome() {
       <h2>六項能力，都接在這次規劃裡</h2>
       <div class="cards">
         <article class="card ability"><span class="tag">TALK</span><b>對話</b><span>缺日期、經驗、許可或高山症史時，一次只問一個問題。</span></article>
-        <article class="card ability"><span class="tag">KNOW</span><b>領域知識</b><span>規範、高山症原則、步程與紅旗來自知識卡，回答會標出來源。</span></article>
-        <article class="card ability"><span class="tag">SENSE</span><b>感知</b><span>路線快照、天氣情境，以及可模擬的氣象站與血氧警示。</span></article>
-        <article class="card ability"><span class="tag">ANALYZE</span><b>分析</b><span>Tobler 步程、蒙地卡羅 P50／P90、天氣窗、風險分解。語言模型不負責算數字。</span></article>
-        <article class="card ability"><span class="tag">THINK</span><b>判斷</b><span>硬約束不過就不可行。颱風、封閉、強風和嚴重症狀直接否決。</span></article>
-        <article class="card ability"><span class="tag">SHOW</span><b>呈現</b><span>候選比較、剖面、檢查表、緊急卡和證據帳，不是只有一段話。</span></article>
+        <article class="card ability"><span class="tag">KNOW</span><b>領域知識</b><span>入園規定、高山症處理和步行時間都來自寫明出處的資料卡。</span></article>
+        <article class="card ability"><span class="tag">SENSE</span><b>感知</b><span>晴天讀氣象署這一週的鄉鎮預報。颱風、雷雨、強風和封閉用事先準備的情況來檢查。</span></article>
+        <article class="card ability"><span class="tag">ANALYZE</span><b>分析</b><span>依坡度估算步行時間，分出一般會走多久和要多留多久，再看天氣和風險。語言模型不負責算數字。</span></article>
+        <article class="card ability"><span class="tag">THINK</span><b>判斷</b><span>許可、床位或時間過不了，就不能排成可以走。颱風、封閉、強風和嚴重症狀直接不要出發。</span></article>
+        <article class="card ability"><span class="tag">SHOW</span><b>呈現</b><span>幾種走法、高度變化、裝備、緊急卡，以及每個數字的出處。</span></article>
       </div>
     </section>
     <section class="section">
@@ -225,7 +251,7 @@ function viewHome() {
 function viewPlan() {
   const b = state.brief;
   const resultHtml = state.loading
-    ? `<div class="panel">${STATIC_SITE && !enginePromise ? "第一次開啟要先載入分析引擎，大約十幾秒。" : "正在計算步程、天氣窗與紅旗…"}</div>`
+    ? `<div class="panel">${STATIC_SITE && !enginePromise ? "第一次開啟要先載入分析引擎，大約十幾秒。" : "正在算步行時間、天氣和能不能走…"}</div>`
     : state.error
       ? `<div class="panel alert">${esc(state.error)}</div>`
       : state.result
@@ -284,39 +310,27 @@ function viewKnowledge() {
   const nodes = state.graph?.nodes || [];
   return `
     <section class="section" style="margin-top:0">
-      <h2>領域知識與時序圖譜</h2>
-      <p class="muted">先依路線過濾，再用詞重疊找出用得上的知識卡。封閉與否留在圖上，不會被一句話蓋掉。</p>
+      <h2>行前會用到的資料</h2>
+      <p class="muted">先依路線找出用得上的資料卡。路有沒有封閉會另外留下，不會被一句話蓋掉。</p>
       <div class="panel form-grid">
         <label>問題<input id="k-q" value="玉山 高山症 水源 封閉"></label>
         <label>路線<select id="k-route">${ROUTES.map(([id, name]) => `<option value="${id}">${esc(name)}</option>`).join("")}</select></label>
         <button class="btn dark" type="button" data-action="search">檢索</button>
       </div>
       <div class="grid-2" style="margin-top:16px">
-        <div>${state.knowledge?.answer ? `<article class="panel"><h3>協調者回答</h3><p>${esc(state.knowledge.answer)}</p></article>` : ""}${hits.map((hit) => `<article class="card"><span class="tier">${esc(hit.tier)}</span><h3>${esc(hit.title)}</h3><p>${esc(hit.text)}</p><p class="muted">${esc(hit.source)} · ${esc(hit.observed_at)}</p></article>`).join("") || `<div class="panel">輸入問題後檢索。</div>`}</div>
+        <div>${state.knowledge?.answer ? `<article class="panel"><h3>整理後的回答</h3><p>${plainSpeech(state.knowledge.answer)}</p></article>` : ""}${hits.map((hit) => `<article class="card"><span class="tier">${esc(TIERS[hit.tier] || hit.tier)}</span><h3>${esc(hit.title)}</h3><p>${esc(hit.text)}</p><p class="muted">${esc(hit.source)} · ${esc(hit.observed_at)}</p></article>`).join("") || `<div class="panel">輸入問題後檢索。</div>`}</div>
         <div>
-          <article class="panel"><h3>這張圖現在怎麼答</h3>${facts.map((fact) => `<p><b>${esc(fact.question)}</b><br>${esc(fact.answer)}</p>`).join("") || "<p>選擇路線後會列出床位、封閉與水源三個時間問題。</p>"}</article>
-          <article class="panel"><h3>節點</h3><div class="pipe">${nodes.map((node) => `<span>${esc(node.kind)} · ${esc(node.name)}</span>`).join("")}</div></article>
+          <article class="panel"><h3>這條路線現在查到的事</h3>${facts.map((fact) => `<p><b>${esc(fact.question)}</b><br>${esc(fact.answer)}</p>`).join("") || "<p>選擇路線後會列出床位、封閉與水源三件事。</p>"}</article>
+          <article class="panel"><h3>相關地點</h3><div class="pipe">${nodes.map((node) => `<span>${esc(KINDS[node.kind] || node.kind)} · ${esc(node.name)}</span>`).join("")}</div></article>
         </div>
       </div>
-    </section>`;
-}
-
-function viewSense() {
-  return `
-    <section class="section" style="margin-top:0">
-      <h2>步道感測（模擬）</h2>
-      <p class="muted">這是規則示範：異常會自己跳出來，不等使用者開口問。這些數字不是現場裝置傳回來的，也不會拿去改寫行程。</p>
-      <div class="presets">
-        ${["normal", "wind", "storm", "spo2"].map((name) => `<button class="chip ${state.senseScenario === name ? "on" : ""}" type="button" data-sense="${name}">${{ normal: "平穩", wind: "強風", storm: "降雨", spo2: "血氧下降" }[name]}</button>`).join("")}
-      </div>
-      <div id="sense-readout"><div class="panel">讀取中…</div></div>
     </section>`;
 }
 
 function viewEval() {
   const report = state.evalReport;
   const body = !report
-    ? `<p>按下去會跑 10 個內建案例，檢查紅旗會不會被說成可以出發。</p>`
+    ? `<p>按下去會跑 10 個內建案例，檢查遇到颱風、封閉或嚴重症狀時，會不會還說可以出發。</p>`
     : `<p>${esc(report.note)}</p>
        <div class="stats">
          <article class="stat"><b>${Math.round(report.csr * 100)}%</b><span>案例符合預期（CSR）</span></article>
@@ -341,11 +355,11 @@ function viewAbout() {
     ["②", "互動", "這個網站：一句話、表單、示範情境。缺資料就追問，不先猜。"],
     ["③", "代理人", "理解 → 規劃 → 取得 → 分析 → 生成 → 驗證。流程會顯示在每次規劃的上方。"],
     ["④", "六項能力", "對話、知識、感知、分析、判斷、呈現。首頁的六張卡片對應到實際功能。"],
-    ["⑤", "資料與工具", "路線快照、中央氣象署鄉鎮一週預報、壓力情境、知識卡、時序圖譜、感測模擬。金鑰只放在環境變數，不進頁面。"],
-    ["⑥", "分析引擎", "Tobler 與蒙地卡羅、天氣窗、高山症篩檢、加權風險、三個候選。紅旗不進平均。"],
-    ["⑦", "呈現", "候選卡、海拔剖面、檢查表、緊急卡、證據帳、警示。"],
+    ["⑤", "資料與工具", "路線資料、中央氣象署鄉鎮一週預報、事先準備的惡劣天氣、知識卡。金鑰只放在環境變數，不進頁面。"],
+    ["⑥", "分析引擎", "步行時間、可走的時段、高山症篩檢、風險分數、三種走法。颱風和封閉不會被其他優點平均掉。"],
+    ["⑦", "呈現", "走法比較、海拔變化、裝備清單、緊急卡、資料出處、警示。"],
     ["⑧", "領域", "臺灣高山，不是通用旅遊聊天。許可、床位、午後雷雨和高山症是硬的領域約束。"],
-    ["⑨", "程度", "已具備知識檢索與多步檢查，並用模擬感測做主動警示。現場裝置與 120 案例實驗仍待補。"],
+    ["⑨", "程度", "已能查資料、分步檢查，並在不能進山時直接說不要出發。120 個案例的正式實驗還沒做。"],
     ["⑩", "價值", "讓隊伍在出發前看到「為什麼不去」或「幾點前必須下來」，而且每個數字找得到來源。"],
   ];
   return `
@@ -359,7 +373,7 @@ function viewAbout() {
         <h3>誰做的、哪些還沒做</h3>
         <p>物聯網應用與資料分析，陳煥教授。組員：陳俊安、廖家暉、温偉成、郭冠良。</p>
         <p>晴穩走法已接上中央氣象署鄉鎮未來一週預報。代表點是鄰近公所，不是山屋；這份資料沒有陣風和實測能見度，雷雨與能見度依天氣現象推估。出發日若超出這一週，就退回晴穩快照。颱風、午後雷雨、強風、步道封閉仍是可重現的壓力情境，不是那一天的預報。</p>
-        <p>協調者說明會在伺服器有 LLM_API_KEY 時，依分析引擎的結論來寫。沒有金鑰就只顯示計算結果。國家公園抽籤系統還沒接。設計文件裡的 120 案例對照實驗還沒做。權重版本 w-v0.1 尚未經專家校準。這次不做現場感測裝置。</p>
+        <p>「這次為什麼這樣判」會在伺服器有模型金鑰時，依分析結果來寫。沒有金鑰就只顯示計算結果。國家公園抽籤系統還沒接。120 個案例的對照實驗還沒做。風險分數的權重還沒請專家調整。這次不做現場感測裝置。</p>
         <p>緊急電話只寫 119。各管理處分機以當天官方網頁為準，避免在緊急卡上放未經核對的號碼。</p>
       </article>
     </section>`;
@@ -380,7 +394,7 @@ function renderResult(data) {
       ${data.trace.map((step) => `<div class="step"><b>${esc(STAGES[step.stage] || step.stage)}</b><span>${esc(step.detail)}</span></div>`).join("")}
     </div>
     <p class="muted">${esc(data.meta.weather_assumption)} ${esc(data.meta.disclaimer)}</p>
-    ${data.explanation ? `<article class="panel"><h3>協調者說明</h3><p>${esc(data.explanation)}</p></article>` : `<p class="muted">${data.meta.llm === "failed" ? "這次沒有拿到模型說明，放行與否仍以計算引擎為準。" : "協調者說明還沒有模型金鑰，放行與否由計算引擎決定。"}</p>`}
+    ${data.explanation ? `<article class="panel"><h3>這次為什麼這樣判</h3><p>${plainSpeech(data.explanation)}</p></article>` : `<p class="muted">${data.meta.llm === "failed" ? "這次沒有拿到模型寫的說明，能不能走仍以計算結果為準。" : "還沒有模型金鑰，所以只有計算結果，沒有這段說明。"}</p>`}
     <div class="cards">
       ${data.candidates.map((item) => candidateCard(item, picked && item.id === picked.id, item.id === data.recommended_id, data.status)).join("")}
     </div>
@@ -430,7 +444,7 @@ function candidateCard(item, picked, recommended, verdict) {
       <h3>${item.dropped_summit ? "不登頂" : item.summit ? "含登頂" : "不到山頂"}</h3>
       <p>${esc(item.buffer)}</p>
       <div class="meter" aria-hidden="true"><i style="width:${Math.round(risk * 100)}%"></i></div>
-      <p>風險 ${risk.toFixed(2)} · 登頂指數 ${item.summit_index.toFixed(2)} · 最緊餘裕 ${item.time_buffer_min} 分</p>
+      <p>風險 ${risk.toFixed(2)} · 時間最緊還有 ${item.time_buffer_min} 分</p>
       <p class="muted">${esc(item.notes[0] || item.blocks[0] || item.fit)}</p>
     </button>`;
 }
@@ -468,7 +482,7 @@ function scheduleTable(candidate) {
       <td>回頭 ${esc(seg.turnaround)}<br>${esc(seg.retreat)}</td>
     </tr>`).join("");
   }).join("");
-  return `<article class="panel scroll"><h3>${esc(candidate.name)}的時間表</h3><p class="muted">P50／P90 是估計區間。這一欄的「計畫」才是這個候選真正拿來排程的分鐘數。餘裕較小，通常是因為保守走法把時間吃進計畫裡。</p><table><thead><tr><th>日</th><th>路段</th><th>距離</th><th>P50／P90</th><th>計畫</th><th>時刻</th><th>天氣窗</th><th>風險</th><th>撤退</th></tr></thead><tbody>${rows}</tbody></table></article>`;
+  return `<article class="panel scroll"><h3>${esc(candidate.name)}的時間表</h3><p class="muted">「一般」大約是一半的人走完這段的時間，「要預留」是比較慢時要抓的時間。真正拿來排行程的是「計畫」那一欄。</p><table><thead><tr><th>日</th><th>路段</th><th>距離</th><th>一般／要預留（分）</th><th>計畫</th><th>時刻</th><th>時段</th><th>風險</th><th>撤退</th></tr></thead><tbody>${rows}</tbody></table></article>`;
 }
 
 function checklistHTML(list) {
@@ -498,18 +512,17 @@ function emergencyHTML(card) {
 
 function conflictHTML(conflicts) {
   if (!conflicts?.length) return "";
-  return conflicts.map((item) => `<article class="panel"><h3>${esc(item.topic)}：兩邊都留下</h3><div class="conflict"><div class="official"><b>官方快照</b><p>${esc(item.official)}</p></div><div class="community"><b>具名社群 ${esc(item.community_observed_at || "")}</b><p>${esc(item.community)}</p></div></div></article>`).join("");
+  return conflicts.map((item) => `<article class="panel"><h3>${esc(item.topic)}：兩邊都留下</h3><div class="conflict"><div class="official"><b>官方資料</b><p>${esc(item.official)}</p></div><div class="community"><b>山友回報 ${esc(item.community_observed_at || "")}</b><p>${esc(item.community)}</p></div></div></article>`).join("");
 }
 
 function ledgerHTML(data) {
   const rows = (data.evidence || []).map((row) => `<tr>
     <td>${esc(row.claim)}<br><span class="muted">${esc(row.value)}</span></td>
-    <td><span class="tier">${esc(row.source.tier)}</span><br>${esc(row.source.name)}</td>
-    <td>${esc(row.observed_at)}<br>${esc(row.status)}</td>
-    <td class="muted">${esc(row.evidence_id)}</td>
+    <td><span class="tier">${esc(TIERS[row.source.tier] || row.source.tier)}</span><br>${esc(row.source.name)}</td>
+    <td>${esc(String(row.observed_at).slice(0, 10))}<br>${esc(ROW_STATUS[row.status] || row.status)}</td>
   </tr>`).join("");
-  const egr = data.audit ? Math.round(data.audit.egr * 100) : "—";
-  return `<article class="panel scroll"><h3>證據帳 · 覆蓋率 ${egr}%</h3><p class="muted">快照 ${esc(data.meta.snapshot_id)} · 步程 ${esc(data.meta.hiking_version)} · 風險權重 ${esc(data.meta.weight_version)} · 種子 ${esc(data.meta.seed)}</p><table><thead><tr><th>主張</th><th>來源</th><th>時間</th><th>編號</th></tr></thead><tbody>${rows}</tbody></table></article>`;
+  const covered = data.audit && data.audit.egr >= 1;
+  return `<article class="panel scroll"><h3>這次判斷用了哪些資料</h3><p class="muted">${covered ? "下面每一項都有出處。步行時間和風險分數是估算，不是現場測量。" : "有些項目還沒有出處。"}</p><table><thead><tr><th>項目</th><th>來源</th><th>時間</th></tr></thead><tbody>${rows}</tbody></table></article>`;
 }
 
 function presets() {
@@ -655,39 +668,6 @@ async function loadKnowledge() {
   }
 }
 
-function stopSense() {
-  if (state.senseTimer) {
-    clearInterval(state.senseTimer);
-    state.senseTimer = null;
-  }
-}
-
-function startSense() {
-  stopSense();
-  const pull = async () => {
-    if (state.view !== "sense") return;
-    state.senseTick += 1;
-    const data = await api(`/api/sensors?scenario=${state.senseScenario}&tick=${state.senseTick}`);
-    const box = document.querySelector("#sense-readout");
-    if (!box) return;
-    const s = data.station;
-    const alerts = data.alerts.length
-      ? data.alerts.map((item) => `<div class="alert ${item.level === "watch" ? "watch" : ""}"><b>${esc(item.message)}</b><br>${esc(item.action)}</div>`).join("")
-      : `<div class="panel">目前沒有超過門檻的警示。</div>`;
-    box.innerHTML = `
-      <div class="sense-grid">
-        <article class="stat"><b>${s.temp_c}°</b><span>氣溫</span></article>
-        <article class="stat"><b>${s.gust_ms}</b><span>陣風 m/s</span></article>
-        <article class="stat"><b>${s.rain_mm_h}</b><span>雨量 mm/h</span></article>
-        <article class="stat"><b>${data.wearable.spo2}</b><span>血氧（模擬）</span></article>
-      </div>
-      <div style="margin-top:12px">${alerts}</div>
-      <p class="muted">${esc(data.note)} 位置僅供示意：${esc(data.gps.place)}。</p>`;
-  };
-  pull();
-  state.senseTimer = setInterval(pull, 2000);
-}
-
 async function runEval() {
   const box = document.querySelector("#eval-out");
   if (box) box.innerHTML = "<div class='panel'>計算中…</div>";
@@ -725,18 +705,11 @@ document.body.addEventListener("click", (event) => {
   }
   const choice = event.target.closest("[data-answer]");
   if (choice) answer(choice.dataset.answer, choice.dataset.value, choice.dataset.label);
-  const sense = event.target.closest("[data-sense]");
-  if (sense) {
-    state.senseScenario = sense.dataset.sense;
-    state.senseTick = 0;
-    document.querySelectorAll("[data-sense]").forEach((el) => el.classList.toggle("on", el.dataset.sense === state.senseScenario));
-  }
 });
 
 if (location.hash) {
   const name = location.hash.slice(1);
-  if (["home", "plan", "knowledge", "sense", "eval", "about"].includes(name)) state.view = name;
+  if (["home", "plan", "knowledge", "eval", "about"].includes(name)) state.view = name;
 }
 render();
-if (state.view === "sense") startSense();
 if (state.view === "knowledge") loadKnowledge();

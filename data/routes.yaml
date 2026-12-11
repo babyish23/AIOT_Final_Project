@@ -1,7 +1,7 @@
 # 教學用路線快照。距離與海拔是整理後的參考值，出發前要再核對國家公園與最新圖資。
 version: routes-v1
 retrieved_at: "2026-10-31T12:00:00+08:00"
-source_name: 原型路線快照（官方步道說明與公開步程整理）
+source_name: 公開步道資料整理的距離與海拔，不是現場測量
 source_url: https://hike.taiwan.gov.tw/
 routes:
   - id: yushan_main
@@ -205,7 +205,7 @@ routes:
     prior_sleep_alt_m: 1200
     prior_sleep_name: 台東海端附近
     official_url: https://www.ysnp.gov.tw/
-    summary: 湖本身不是技術攀登，行程長、日曬與飲水才是主要壓力。最後一天下降距離長，要用 P90 看會不會摸黑。
+    summary: 湖本身不是技術攀登，行程長、日曬和飲水才是主要壓力。最後一天下降很長，要用比較慢的時間看會不會摸黑。
     water_conflict:
       official: 向陽山屋與嘉明湖山屋可取水（快照）
       community: 具名社群：部分季節山屋供水限時，抵達後先補水再活動
@@ -280,7 +280,7 @@ routes:
     prior_sleep_alt_m: 2600
     prior_sleep_name: 松雪樓附近
     official_url: https://www.taroko.gov.tw/
-    summary: 稜線暴露、風勢常比距離更早成為限制。封閉公告是硬約束，不能用風景分數抵銷。
+    summary: 稜線沒有遮蔽，風常常比距離更早成為限制。官方如果公告封閉，就不能用風景好來抵銷。
     water_conflict:
       official: 奇萊山屋有取水點（快照）
       community: 具名社群：風大時稜線行進時間會明顯拉長

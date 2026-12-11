@@ -10,7 +10,7 @@ cards:
     url: https://www.ysnp.gov.tw/StaticPage/MountainSickness
     observed_at: "2024-06-01"
   - id: kb_wms
-    title: 急性高山病的處置層級
+    title: 高山症發生時要怎麼處理
     text: Wilderness Medical Society 指引的現場原則是緩慢上升、有症狀就不再上升、出現步態不穩或休息時呼吸困難等嚴重症狀就要下降並尋求醫療。本系統只給層級建議，不提供藥物劑量。
     keywords: [高山症, 下降, 症狀, WMS, 藥物]
     routes: []
@@ -37,7 +37,7 @@ cards:
     url: https://e-info.org.tw/node/243031
     observed_at: "2026-02-12"
   - id: kb_grade
-    title: 步道分級不是保證
+    title: 步道分級只說明路本身
     text: 玉山國家公園以 0–6 級協助選擇路線。分級描述的是路徑本身，不包含你的體能、當日天氣、揹負與是否有過高山症。同一條四級路線對新手與領隊不是同一個風險。
     keywords: [分級, 步道, 新手, 玉山]
     routes: [yushan_main, qilai]
@@ -46,34 +46,34 @@ cards:
     url: https://www.ysnp.gov.tw/
     observed_at: "2025-01-01"
   - id: kb_tobler
-    title: 步程是估計區間，不是承諾
-    text: 步程以 Tobler 坡度速度為底，再乘上體能、揹負、路面、天氣與海拔，並用蒙地卡羅給出 P50 與 P90。上河文化的步程只可當基準線。規劃用 P90，因為用平均時間會把隊伍送進天黑。
+    title: 步行時間只是估計
+    text: 步行時間依坡度估算，再看體能、揹負、路面、天氣和海拔。系統會給兩個時間：大約一半的人走得到的，以及比較慢、要多留的。上河文化的步程圖只拿來對照。排行程用比較慢的那個，用平均時間容易走到天黑。
     keywords: [步程, Tobler, P90, 上河, 時間]
     routes: []
     tier: model
-    source: Tobler 1993；上河文化步程圖使用說明
+    source: 坡度步行公式（1993）；上河文化步程圖使用說明
     url: https://www.sunriver.com.tw/step2020.htm
     observed_at: "1993-01-01"
   - id: kb_thunder
-    title: 午後雷雨看的是時間窗，不是整天取消
-    text: 臺灣高山暖季的對流常在中午過後發展。暴露稜線若雷雨機率達到 40%，就應把該段移出午後，或提前折返。凌晨出發有時能避開，晚出發則常常避不開。
+    title: 午後雷雨要改走路的時段
+    text: 臺灣高山暖季的雷雨常在中午過後出現。稜線上若雷雨機率到四成，就把那段改到中午以前，或提前折返。早一點出發有時避得開，八點才走常常避不開。
     keywords: [雷雨, 午後, 時間窗, 折返]
     routes: []
     tier: domain
-    source: 本專題天氣窗規則（DESIGN.md §7.2）
+    source: 行前的天氣時段規則
     url: ""
     observed_at: "2026-10-31"
   - id: kb_water
-    title: 水源必須看觀測時間
+    title: 水源紀錄要看是什麼時候寫的
     text: 山屋取水點與沿途水源會因旱季、結冰與地震改變。官方「有水源」與社群「最近水量偏少」要並列，不合成一個看起來確定的答案。資料超過合理時效就標成待查證。
     keywords: [水源, 山屋, 缺水, 時效]
     routes: [yushan_main, xueshan, jiaming]
     tier: domain
-    source: 時序知識圖譜規則
+    source: 水源紀錄的使用規則
     url: ""
     observed_at: "2026-10-28"
   - id: kb_permit
-    title: 許可與床位是硬約束
+    title: 沒有許可或床位就不能排成可以走
     text: 需要入園許可或山屋床位的路線，沒有許可或沒有床位就不能排成可行行程。這不是扣分項目，缺了就是 HOLD，要改期、改線或改成當日往返（若路線允許）。
     keywords: [入園, 許可, 床位, 抽籤, 山屋]
     routes: [yushan_main, xueshan, jiaming, qilai]
@@ -82,16 +82,16 @@ cards:
     url: https://hike.taiwan.gov.tw/
     observed_at: "2026-01-01"
   - id: kb_redflag
-    title: 紅旗不參加加權
-    text: 颱風、豪雨、封閉、暴露段陣風超過 15 m/s、以及步態不穩、休息時呼吸困難、意識改變、咳血，都直接 NO-GO 或立即下降。其他段落再安全，也不能把紅旗平均掉。
+    title: 這些情況會直接判定不能走
+    text: 颱風、豪雨、步道封閉、沒有遮蔽的路段陣風超過每秒 15 公尺，以及步態不穩、休息時喘、意識改變、咳血，都會直接判定不要出發或立刻下山。其他路段再順利，也不能把這些情況平均掉。
     keywords: [颱風, 封閉, 紅旗, 陣風, 症狀]
     routes: []
     tier: domain
-    source: DESIGN.md §7.5 紅旗規則
+    source: 行前安全規則
     url: ""
     observed_at: "2026-10-31"
   - id: kb_qixing
-    title: 低海拔不等於沒有風險
+    title: 海拔低也不代表沒有風險
     text: 七星山海拔只有約 1,120 公尺，高山症壓力遠低於百岳，但仍有濃霧、火山地形與午後陣雨。離線地圖與回頭時間一樣要寫進決策包。
     keywords: [七星, 陽明山, 濃霧]
     routes: [qixing]

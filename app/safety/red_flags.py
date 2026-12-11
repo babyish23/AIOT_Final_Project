@@ -37,7 +37,7 @@ def evaluate(weather: dict, closed: bool, symptoms: list[str]) -> list[dict]:
                 "code": "closure",
                 "severity": "critical",
                 "message": "步道封閉或管制中。",
-                "action": "NO-GO 或改走未封閉的路線。封閉不是風險加分。",
+                "action": "不能出發，或改走還沒封閉的路。封閉不是把風險加幾分就好。",
             }
         )
     hit = [code for code in symptoms if code in SEVERE_SYMPTOMS]
