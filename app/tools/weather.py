@@ -106,11 +106,11 @@ def window_score(sl: dict) -> float:
 def window_block(sl: dict, exposure: float, navigation: float) -> list[str]:
     reasons = []
     if sl["thunder"] >= 0.40 and exposure >= 0.45:
-        reasons.append("雷雨機率 ≥ 40%，且這段是暴露地形")
+        reasons.append("雷雨機率已經到四成，而且這段沒有遮蔽")
     if sl["gust_ms"] > 15 and exposure >= 0.40:
-        reasons.append(f"陣風 {sl['gust_ms']:.0f} m/s，超過 15 m/s")
+        reasons.append(f"風速每秒 {sl['gust_ms']:.0f} 公尺，超過 15 公尺")
     if sl["vis_m"] < 500 and navigation >= 0.25:
-        reasons.append(f"能見度 {sl['vis_m']:.0f} m，低於 500 m")
+        reasons.append(f"能見度大約 {sl['vis_m']:.0f} 公尺，低於 500 公尺")
     return reasons
 
 

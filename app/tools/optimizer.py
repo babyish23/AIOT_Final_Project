@@ -8,7 +8,7 @@ MODES = {
         "mult": 1.20,
         "shift": -30,
         "skip_optional": False,
-        "fit": "第一次上高山，或身體與天候有疑慮",
+        "fit": "第一次上高山，或身體、天氣還不踏實",
         "buffer": "比偏慢的估計再多留兩成時間，撤退點也抓最保守的",
     },
     "balanced": {
@@ -16,7 +16,7 @@ MODES = {
         "mult": 1.00,
         "shift": 0,
         "skip_optional": False,
-        "fit": "有基本體能，願意把登頂放在條件允許時",
+        "fit": "有基本體力，登頂看當天狀況",
         "buffer": "用偏慢的估計來排時間",
     },
     "bold": {
@@ -24,7 +24,7 @@ MODES = {
         "mult": 0.90,
         "shift": 20,
         "skip_optional": False,
-        "fit": "熟路隊伍，且天氣窗很乾淨",
+        "fit": "熟這條路，而且天氣很穩",
         "buffer": "比偏慢的估計少留一成，但不比一般時間更趕",
     },
 }
@@ -87,7 +87,7 @@ def build_candidate(
                     "end": _hhmm(clock),
                     "slack_min": int(round(deadline - clock)),
                     "segments": [],
-                    "note": "這一天放棄登頂，用來觀察身體與天氣。",
+                    "note": "這一天不登頂，先看身體和天氣。",
                 }
             )
             continue
@@ -153,7 +153,7 @@ def build_candidate(
 
     feasible = not blocks
     if drop_optional and feasible:
-        notes.append("安全候選改為不登頂，換取時間與身體緩衝。")
+        notes.append("較保守的走法改成不登頂，時間和體力比較夠。")
     return {
         "id": mode,
         "name": spec["label"],

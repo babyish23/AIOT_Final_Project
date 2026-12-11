@@ -79,9 +79,9 @@ def _readable(text: str) -> str:
 
 def explain_decision(packet: dict) -> str | None:
     return complete(
-        "下面這包 JSON 是分析引擎已經算完的結論。請用繁體中文寫給隊伍看，四到六句。"
-        "只能轉述這包裡的判定、理由和不能進山的情況，不可以新增數字、時間、藥量或保證安全。"
-        "不要寫編號、方括號或「協調者」。若狀態是 NO_GO 或 HOLD，第一句就講不能出發的原因。\n"
+        "下面這包 JSON 是已經算完的結論。用平常的語氣寫三到五句，像在跟隊友講，不要像報告。"
+        "只能講這包裡的判定、理由和不能進山的情況，不可以新增數字、時間、藥量或保證安全。"
+        "不要寫編號、方括號或「協調者」。若狀態是 NO_GO 或 HOLD，第一句就講為什麼不能出發。\n"
         + json.dumps(packet, ensure_ascii=False)
     )
 
@@ -89,8 +89,8 @@ def explain_decision(packet: dict) -> str | None:
 def answer_knowledge(question: str, hits: list[dict]) -> str | None:
     cards = [{"title": hit["title"], "text": hit["text"], "source": hit["source"]} for hit in hits]
     return complete(
-        "用繁體中文回答這個行前問題。只能根據下面的知識卡，不可補充卡裡沒有的數字或電話。"
-        "若卡片不夠回答，就說目前的資料答不了。\n"
+        "用平常的語氣回答這個行前問題，像在跟隊友講。只能根據下面的資料，不要補資料裡沒有的數字或電話。"
+        "資料不夠就直接說目前答不了。\n"
         f"問題：{question}\n"
         + json.dumps(cards, ensure_ascii=False)
     )

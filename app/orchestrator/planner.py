@@ -79,7 +79,7 @@ def _meta(scenario: str, seed: int, weather: dict | None = None) -> dict:
         assumption = weather["assumption"]
         snapshot_id = f"{routes_version}+{weather.get('version', 'weather')}"
     else:
-        assumption = f"天氣使用「{label}」情境快照，不是出發日的中央氣象署預報。出發前 48 小時要整包重算。"
+        assumption = f"天氣用的是「{label}」這種事先準備的情況，不是出發日的氣象署預報。出發前兩天要再算一次。"
         snapshot_id = f"{routes_version}+weather-snap-2026-10-31"
     return {
         "snapshot_id": snapshot_id,
@@ -89,7 +89,7 @@ def _meta(scenario: str, seed: int, weather: dict | None = None) -> dict:
         "scenario": scenario,
         "scenario_label": label,
         "weather_assumption": assumption,
-        "disclaimer": "這是行前決策支援，不是領隊、不是醫療診斷、也不保證安全。最後決定權在隊伍自己。",
+        "disclaimer": "這只是出發前的參考，不是領隊，也不是看病。走不走由你們自己決定。",
     }
 
 
@@ -166,9 +166,9 @@ def _water(candidate: dict) -> dict:
     if carry > 0.05:
         peak = max(peak, carry)
         legs.append({"to": "行程結束前", "liters": round(carry, 1)})
-    note = f"取水點之間，每人約需 {peak:.1f} L（每小時 0.4 L，規劃用時）。"
+    note = f"取水點之間，每人大約要帶 {peak:.1f} 公升（按每小時 0.4 公升、用計畫時間算）。"
     if peak > 3:
-        note += " 超過一般 3 L 攜行量，要加掛水袋或改在更早的點補水。"
+        note += " 超過一般會帶的 3 公升，要加水袋，或提早補水。"
     return {"per_person_peak_l": round(peak, 1), "legs": legs, "note": note}
 
 
@@ -270,16 +270,16 @@ def plan(req: PlanRequest, *, explain: bool = True) -> dict:
     assert route is not None
     if brief["party_size"] is None:
         brief["party_size"] = 2
-        brief["assumptions"].append("人數未說明，先以 2 人估算")
+        brief["assumptions"].append("沒寫人數，先用 2 人算")
     if brief["load_kg"] is None:
         brief["load_kg"] = DEFAULT_LOAD[brief["fitness"]]
-        brief["assumptions"].append(f"揹負未說明，先以 {brief['load_kg']:.0f} kg 估算")
+        brief["assumptions"].append(f"沒寫揹多重，先用 {brief['load_kg']:.0f} 公斤算")
 
     t0 = time.perf_counter()
     trace.append(
         {
             "stage": "Plan",
-            "detail": "拆成步程、天氣窗、高山症篩檢、許可與床位、逐段風險、三個候選。",
+            "detail": "會看步行時間、天氣、高山症、許可和床位，再排出三種走法。",
             "ms": int((time.perf_counter() - t0) * 1000),
         }
     )
@@ -304,9 +304,9 @@ def plan(req: PlanRequest, *, explain: bool = True) -> dict:
         {
             "stage": "Acquire",
             "detail": (
-                f"讀取 {route['name']} 路線快照、{weather['label']}「{SCENARIO_LABEL[brief['scenario']]}」天氣、"
-                f"知識卡 {len(knowledge)} 筆。"
-                + ("已讀中央氣象署一週預報。" if weather.get("live") else "這次不是氣象署即時預報。")
+                f"查了{route['name']}、{weather['label']}的「{SCENARIO_LABEL[brief['scenario']]}」天氣，"
+                f"還有 {len(knowledge)} 筆資料。"
+                + ("已經讀到中央氣象署這一週的預報。" if weather.get("live") else "這次不是氣象署的即時預報。")
             ),
             "ms": max(1, int((time.perf_counter() - t0) * 1000)),
         }
@@ -329,8 +329,8 @@ def plan(req: PlanRequest, *, explain: bool = True) -> dict:
             {
                 "code": "wind",
                 "severity": "critical",
-                "message": f"暴露路段全天陣風超過 15 m/s（最高 {weather['planning']['gust_ms']:.0f} m/s）。",
-                "action": "改期或改走有遮蔽的低海拔路線。",
+                "message": f"沒有遮蔽的路段，整天的風都超過每秒 15 公尺（最高 {weather['planning']['gust_ms']:.0f}）。",
+                "action": "改期，或改走有遮蔽、海拔低一點的路。",
             }
         )
     force_drop = ams["score"] >= 7
@@ -468,7 +468,7 @@ def _understand_text(brief: dict, route: dict | None) -> str:
         parts.append(f"{brief['party_size']} 人")
     if not parts:
         return "還沒有足夠的行程資料，先補最關鍵的一項。"
-    return "辨識為 " + "、".join(parts) + "。"
+    return "這次是" + "、".join(parts) + "。"
 
 
 def _decide(brief, route, candidates, flags, ams, recommended, weather) -> dict:
@@ -488,7 +488,7 @@ def _decide(brief, route, candidates, flags, ams, recommended, weather) -> dict:
         return {
             "verdict": "HOLD",
             "headline": f"{route['hut_name']}沒有床位，不能照過夜行程出發。",
-            "reasons": ["床位不是加分項。沒有床位就要改期，或改選不必過夜的路線。"],
+            "reasons": ["沒有床位就要改期，或改走不用過夜的路線。"],
         }
     feasible = [item for item in candidates if item["feasible"]]
     if not feasible:
@@ -498,34 +498,34 @@ def _decide(brief, route, candidates, flags, ams, recommended, weather) -> dict:
                 reasons.append(f"{item['name']}：{item['blocks'][0]}")
         return {
             "verdict": "HOLD",
-            "headline": "三個走法都過不了時間或天氣窗。",
-            "reasons": reasons or ["沒有任何候選同時滿足最晚到達與暴露段天氣窗。"],
+            "headline": "三種走法都趕不上，或是那段路的天氣不適合。",
+            "reasons": reasons or ["沒有一種走法又趕得上、又避開不該走的時段。"],
         }
     reasons = []
     verdict = "GO"
-    headline = f"在「{SCENARIO_LABEL[brief['scenario']]}」這個天氣假設下，可以照建議的走法出發。"
+    headline = f"以「{SCENARIO_LABEL[brief['scenario']]}」這個天氣來看，可以照建議的走法出發。"
     if ams["level"] in {"high", "very_high"}:
         verdict = "CONDITIONAL"
-        headline = "海拔與上升速度的壓力高，只建議最保守的走法，而且登頂可以放棄。"
-        reasons.append("高山症篩檢為" + ams["level_label"] + "：" + "、".join(ams["factors"][:3]) + "。")
+        headline = "爬升和睡覺的高度壓力比較大，只建議最保守的走法，登頂可以放棄。"
+        reasons.append("高山症是" + ams["level_label"] + "：" + "、".join(ams["factors"][:3]) + "。")
     chosen = next(item for item in candidates if item["id"] == recommended)
     if chosen["risk"]["score"] >= 0.58 and verdict == "GO":
         verdict = "CONDITIONAL"
-        headline = "路線風險偏高，可以走，但要接受更早折返。"
-        reasons.append(f"建議走法的加權風險 {chosen['risk']['score']:.2f}，已超過 0.58。")
+        headline = "這條路的風險偏高。可以走，但要更早折返。"
+        reasons.append(f"建議走法的風險分數是 {chosen['risk']['score']:.2f}，已經超過 0.58。")
     if brief["scenario"] == "thunderstorm":
         if verdict == "GO":
             verdict = "CONDITIONAL"
-            headline = "午前的窗還在，午後暴露段不要再進。"
-        reasons.append("午後雷雨機率已達需要改時間窗的門檻。趕在午前走完，不代表下午還能留在稜線上。")
+            headline = "上午還走得了，下午稜線上不要再留。"
+        reasons.append("午後雷雨的機率已經夠高，要改走路的時間。上午走完，不代表下午還能留在稜線上。")
     if chosen["dropped_summit"]:
         reasons.append("建議的走法不含登頂。")
     if not reasons and verdict == "GO":
         reasons.append("沒有不能進山的情況，許可和床位也有了，建議的走法趕得上每天最晚要到的時間。")
         if weather.get("live"):
-            reasons.append("這個 GO 依這次抓到的氣象署預報成立，預報更新後要重算。")
+            reasons.append("這次說可以走，是照剛抓到的氣象署預報。預報改了要再算。")
         else:
-            reasons.append("這個 GO 只在本次天氣快照的假設下成立。")
+            reasons.append("這次說可以走，只在這個假設的天氣下成立。")
     return {"verdict": verdict, "headline": headline, "reasons": reasons}
 
 
@@ -694,7 +694,7 @@ def _emergency(brief, route, decision, chosen, ams) -> dict:
             f"最後已知路線是{route['name']}，撤退點設在{retreat}。"
             "請說明人數、傷情、剩餘電量與最後通過的地名。"
         ),
-        "disclaimer": "緊急時以 119 與現場判斷為準。此卡不取代地圖，也不提供藥物劑量。",
+        "disclaimer": "緊急時打 119，並照現場判斷。這張卡不能代替地圖，也不會告訴你吃什麼藥。",
     }
 
 

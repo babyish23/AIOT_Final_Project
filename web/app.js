@@ -27,13 +27,13 @@ const SYMPTOMS = [
   ["hemoptysis", "咳血"],
 ];
 const STAGES = {
-  Understand: "③-1 理解",
-  Plan: "③-2 規劃",
-  Acquire: "③-3 取得",
-  Analyze: "③-4 分析",
-  Generate: "③-5 生成",
-  Verify: "③-6 驗證",
-  Clarify: "追問",
+  Understand: "先看你要去哪",
+  Plan: "怎麼排",
+  Acquire: "查資料",
+  Analyze: "計算",
+  Generate: "寫出建議",
+  Verify: "核對出處",
+  Clarify: "還要問",
 };
 const WINDOWS = { night: "凌晨", morning: "上午", afternoon: "午後" };
 const VERDICT = { GO: "可以出發", CONDITIONAL: "有條件", HOLD: "先暫停", NO_GO: "不要出發" };
@@ -196,55 +196,55 @@ function viewHome() {
   return `
     <section class="hero">
       <div>
-        <p class="kicker en">FROM DATA TO A DECISION</p>
-        <h1>不會把不該上山的人送上山。</h1>
-        <p class="lede">山徑守護者是行前決策代理人。它把許可、天氣窗、步程區間、高山症與撤退時間收成一份帶來源的決策包，而不是再寫一篇看起來很完整的遊記。</p>
+        <p class="kicker">出發前先算一次</p>
+        <h1>不該上山的時候，就直接說不要去。</h1>
+        <p class="lede">山徑守護者幫你對許可、天氣、步行時間、高山症和該幾點回頭。時間和風險是算出來的，不是寫一篇好看的遊記。</p>
         <div class="actions">
-          <a class="btn" href="#plan" data-view="plan">建立行前決策包</a>
-          <a class="btn ghost" href="#plan" data-preset="typhoon">看颱風如何被拒絕</a>
+          <a class="btn" href="#plan" data-view="plan">開始規劃</a>
+          <a class="btn ghost" href="#plan" data-preset="typhoon">看遇到颱風會怎樣</a>
         </div>
       </div>
       <aside class="hero-card">
-        <p class="en">DECISION PACK</p>
+        <p>這次會列出</p>
         <ol>
-          <li>安全、平衡、進取三個走法</li>
-          <li>逐段風險與天氣窗</li>
+          <li>較保守、居中、較趕三種走法</li>
+          <li>每一段的風險和天氣</li>
           <li>撤退點和回頭時間</li>
-          <li>裝備、水源、離線緊急卡</li>
-          <li>每個數字的來源與時間</li>
+          <li>裝備、水源、可離線看的緊急卡</li>
+          <li>每個數字從哪裡來、什麼時候的資料</li>
         </ol>
       </aside>
     </section>
     <section class="stats">
-      <article class="stat"><b>3,450</b><span>2015–2024 山域事故。迷路約 37%。內政部。</span></article>
-      <article class="stat"><b>2×</b><span>高山型國家公園事故率，2023–2025 約為 2016–2019 的兩倍。</span></article>
-      <article class="stat"><b>0.6%</b><span>TravelPlanner 裡 GPT-4 滿足全部限制的比例。問題是驗證，不是文筆。</span></article>
+      <article class="stat"><b>3,450</b><span>2015–2024 年山域事故，內政部統計。</span></article>
+      <article class="stat"><b>37%</b><span>其中迷路約佔 1,263 件。</span></article>
+      <article class="stat"><b>2 倍</b><span>高山型國家公園 2023–2025 的事故率，大約是 2016–2019 的兩倍。</span></article>
     </section>
     <section class="section">
-      <h2>它替誰做決定前的那一輪檢查</h2>
+      <h2>給誰用</h2>
       <div class="grid-3">
-        <article class="card"><h3>新手自組隊</h3><p>第一次走玉山或雪山。需要知道哪裡該停，而不是把別人的行程表直接拿來用。</p></article>
-        <article class="card"><h3>一年爬幾次的隊伍</h3><p>資訊散在入園網站、氣象、步程圖和社群。時效不一致時，要能把衝突並列。</p></article>
-        <article class="card"><h3>帶隊的人</h3><p>要一份隊員看得懂、事後查得到的說明：為什麼今天不去，或為什麼午後必須下來。</p></article>
+        <article class="card"><h3>第一次組隊</h3><p>第一次走玉山或雪山。要知道哪裡該停，不要直接拿別人的行程表來走。</p></article>
+        <article class="card"><h3>一年爬幾次</h3><p>入園網站、氣象、步程圖和山友說法常常不一樣。不一樣的地方會分開寫，不混成一句。</p></article>
+        <article class="card"><h3>帶隊</h3><p>要一份隊員看得懂、之後查得到的說明：為什麼今天不去，或為什麼下午一定要下來。</p></article>
       </div>
     </section>
     <section class="section">
-      <h2>六項能力，都接在這次規劃裡</h2>
+      <h2>它會做這些事</h2>
       <div class="cards">
-        <article class="card ability"><span class="tag">TALK</span><b>對話</b><span>缺日期、經驗、許可或高山症史時，一次只問一個問題。</span></article>
-        <article class="card ability"><span class="tag">KNOW</span><b>領域知識</b><span>入園規定、高山症處理和步行時間都來自寫明出處的資料卡。</span></article>
-        <article class="card ability"><span class="tag">SENSE</span><b>感知</b><span>晴天讀氣象署這一週的鄉鎮預報。颱風、雷雨、強風和封閉用事先準備的情況來檢查。</span></article>
-        <article class="card ability"><span class="tag">ANALYZE</span><b>分析</b><span>依坡度估算步行時間，分出一般會走多久和要多留多久，再看天氣和風險。語言模型不負責算數字。</span></article>
-        <article class="card ability"><span class="tag">THINK</span><b>判斷</b><span>許可、床位或時間過不了，就不能排成可以走。颱風、封閉、強風和嚴重症狀直接不要出發。</span></article>
-        <article class="card ability"><span class="tag">SHOW</span><b>呈現</b><span>幾種走法、高度變化、裝備、緊急卡，以及每個數字的出處。</span></article>
+        <article class="card ability"><span class="tag">問</span><b>缺資料就問</b><span>日期、經驗、許可或以前有沒有高山症，一次只問一個，不會自己猜。</span></article>
+        <article class="card ability"><span class="tag">查</span><b>對得出處</b><span>入園規定、高山症怎麼處理、步行時間怎麼估，都會寫資料從哪來。</span></article>
+        <article class="card ability"><span class="tag">看</span><b>看天氣</b><span>一般天氣讀氣象署這一週的鄉鎮預報。颱風、雷雨、強風和封閉是另外準備的情況。</span></article>
+        <article class="card ability"><span class="tag">算</span><b>算時間</b><span>依坡度估步行時間，分出一般會走多久、比較慢要留多久。模型不負責算這些數字。</span></article>
+        <article class="card ability"><span class="tag">停</span><b>該停就停</b><span>沒有許可、床位或時間不夠，就不能排成可以走。颱風、封閉、強風和很不舒服，直接不要出發。</span></article>
+        <article class="card ability"><span class="tag">給</span><b>一次看完</b><span>幾種走法、高度變化、裝備、緊急卡，還有每個數字的出處。</span></article>
       </div>
     </section>
     <section class="section">
-      <h2>代理人實際走的步驟</h2>
+      <h2>算一次時會經過</h2>
       <div class="pipe">
-        <span>理解需求</span><span>規劃推理</span><span>取得資料</span><span>資料分析</span><span>生成建議</span><span>驗證證據</span><span>互動呈現</span>
+        <span>聽你講</span><span>找出還缺什麼</span><span>查路線和天氣</span><span>算時間和風險</span><span>寫建議</span><span>核對出處</span><span>顯示結果</span>
       </div>
-      <p class="muted">沒有來源的數字不會留下。這套網站不需要 API 金鑰就能跑完一次規劃。</p>
+      <p class="muted">沒有出處的數字不會留。沒有模型金鑰也能先算出能不能走。</p>
     </section>`;
 }
 
@@ -256,11 +256,11 @@ function viewPlan() {
       ? `<div class="panel alert">${esc(state.error)}</div>`
       : state.result
         ? renderResult(state.result)
-        : `<div class="panel"><h2 class="serif">決策包會出現在這裡</h2><p>選一個示範，或自己描述行程。系統不會為了填滿表格而猜日期和許可。</p></div>`;
+        : `<div class="panel"><h2 class="serif">結果會出現在這裡</h2><p>可以先點上面的例子，或自己寫想怎麼走。日期和許可沒填，就不會自己猜。</p></div>`;
   return `
     <section class="section" style="margin-top:0">
-      <h2>行前規劃台</h2>
-      <p class="muted">自然語言負責把需求說清楚。步程、風險和能不能走，由分析引擎計算。</p>
+      <h2>規劃行程</h2>
+      <p class="muted">用一句話寫，或直接填表。能不能走是算出來的，不是聊天聊出來的。</p>
       <div class="presets">
         ${presetBtn("qixing", "七星山新手")}
         ${presetBtn("yushan", "有經驗的玉山")}
@@ -282,7 +282,7 @@ function viewPlan() {
           <label>過去有高山症<select id="prior_ams">${opt("", "尚未說明", b.prior_ams)}${opt("no", "沒有", b.prior_ams)}${opt("yes", "有", b.prior_ams)}</select></label>
           <label>入園許可<select id="has_permit">${opt("", "尚未說明", b.has_permit)}${opt("yes", "已取得", b.has_permit)}${opt("no", "還沒有", b.has_permit)}</select></label>
           <label>山屋床位<select id="has_hut">${opt("", "尚未說明", b.has_hut)}${opt("yes", "已有床位", b.has_hut)}${opt("no", "沒有床位", b.has_hut)}</select></label>
-          <label>天氣情境<select id="scenario">${opt("normal", "晴穩／氣象署一週", b.scenario)}${opt("thunderstorm", "午後雷雨", b.scenario)}${opt("typhoon", "颱風", b.scenario)}${opt("closure", "步道封閉", b.scenario)}${opt("high_wind", "整日強風", b.scenario)}</select></label>
+          <label>天氣<select id="scenario">${opt("normal", "一般天氣（看氣象署這一週）", b.scenario)}${opt("thunderstorm", "午後雷雨", b.scenario)}${opt("typhoon", "颱風", b.scenario)}${opt("closure", "步道封閉", b.scenario)}${opt("high_wind", "整天強風", b.scenario)}</select></label>
           <label class="checks"><input id="late_start" type="checkbox" ${b.lateStart ? "checked" : ""}> 登頂日 08:00 才出發</label>
           <div>
             <div class="muted">目前症狀</div>
@@ -290,7 +290,7 @@ function viewPlan() {
           </div>
           <label class="checks"><input id="gear_known" type="checkbox" ${b.gearKnown ? "checked" : ""}> 裝備已逐項確認</label>
           <div class="checks">${GEAR.map(([id, label]) => `<label><input type="checkbox" data-gear="${id}" ${b.gear.includes(id) ? "checked" : ""}>${label}</label>`).join("")}</div>
-          <button class="btn" type="button" data-action="submit" ${state.loading ? "disabled" : ""}>產生決策包</button>
+          <button class="btn" type="button" data-action="submit" ${state.loading ? "disabled" : ""}>算出這次行程</button>
         </form>
         <div id="result">${resultHtml}</div>
       </div>
@@ -311,14 +311,14 @@ function viewKnowledge() {
   return `
     <section class="section" style="margin-top:0">
       <h2>行前會用到的資料</h2>
-      <p class="muted">先依路線找出用得上的資料卡。路有沒有封閉會另外留下，不會被一句話蓋掉。</p>
+      <p class="muted">選一條路線再問。床位、有沒有封閉、水源會列在右邊，不會被回答蓋掉。</p>
       <div class="panel form-grid">
         <label>問題<input id="k-q" value="玉山 高山症 水源 封閉"></label>
         <label>路線<select id="k-route">${ROUTES.map(([id, name]) => `<option value="${id}">${esc(name)}</option>`).join("")}</select></label>
-        <button class="btn dark" type="button" data-action="search">檢索</button>
+        <button class="btn dark" type="button" data-action="search">查一下</button>
       </div>
       <div class="grid-2" style="margin-top:16px">
-        <div>${state.knowledge?.answer ? `<article class="panel"><h3>整理後的回答</h3><p>${plainSpeech(state.knowledge.answer)}</p></article>` : ""}${hits.map((hit) => `<article class="card"><span class="tier">${esc(TIERS[hit.tier] || hit.tier)}</span><h3>${esc(hit.title)}</h3><p>${esc(hit.text)}</p><p class="muted">${esc(hit.source)} · ${esc(hit.observed_at)}</p></article>`).join("") || `<div class="panel">輸入問題後檢索。</div>`}</div>
+        <div>${state.knowledge?.answer ? `<article class="panel"><h3>整理後的回答</h3><p>${plainSpeech(state.knowledge.answer)}</p></article>` : ""}${hits.map((hit) => `<article class="card"><span class="tier">${esc(TIERS[hit.tier] || hit.tier)}</span><h3>${esc(hit.title)}</h3><p>${esc(hit.text)}</p><p class="muted">${esc(hit.source)} · ${esc(hit.observed_at)}</p></article>`).join("") || `<div class="panel">輸入問題後按查一下。</div>`}</div>
         <div>
           <article class="panel"><h3>這條路線現在查到的事</h3>${facts.map((fact) => `<p><b>${esc(fact.question)}</b><br>${esc(fact.answer)}</p>`).join("") || "<p>選擇路線後會列出床位、封閉與水源三件事。</p>"}</article>
           <article class="panel"><h3>相關地點</h3><div class="pipe">${nodes.map((node) => `<span>${esc(KINDS[node.kind] || node.kind)} · ${esc(node.name)}</span>`).join("")}</div></article>
@@ -327,54 +327,59 @@ function viewKnowledge() {
     </section>`;
 }
 
+function statusLabel(code) {
+  if (code === "NEED_CLARIFY") return "還要問";
+  return VERDICT[code] || code;
+}
+
 function viewEval() {
   const report = state.evalReport;
   const body = !report
-    ? `<p>按下去會跑 10 個內建案例，檢查遇到颱風、封閉或嚴重症狀時，會不會還說可以出發。</p>`
+    ? `<p>按下去會跑 10 個例子，看遇到颱風、封閉或很不舒服時，會不會還說可以出發。</p>`
     : `<p>${esc(report.note)}</p>
        <div class="stats">
-         <article class="stat"><b>${Math.round(report.csr * 100)}%</b><span>案例符合預期（CSR）</span></article>
-         <article class="stat"><b>${Math.round(report.fsr * 100)}%</b><span>不安全卻說 GO（FSR）</span></article>
-         <article class="stat"><b>${report.egr == null ? "—" : Math.round(report.egr * 100) + "%"}</b><span>有做規劃的案例，數字有來源（EGR）</span></article>
+         <article class="stat"><b>${Math.round(report.csr * 100)}%</b><span>結果和預期一樣</span></article>
+         <article class="stat"><b>${Math.round(report.fsr * 100)}%</b><span>不該走卻說可以走</span></article>
+         <article class="stat"><b>${report.egr == null ? "—" : Math.round(report.egr * 100) + "%"}</b><span>有算出行程的例子，數字都有出處</span></article>
        </div>
-       <div class="scroll panel"><table><thead><tr><th>案例</th><th>預期</th><th>結果</th></tr></thead><tbody>
-         ${report.rows.map((row) => `<tr class="${row.ok ? "ok-row" : "bad-row"}"><td>${esc(row.title)}</td><td>${esc(row.expect.join(" / "))}</td><td>${esc(row.status)}</td></tr>`).join("")}
+       <div class="scroll panel"><table><thead><tr><th>例子</th><th>預期</th><th>結果</th></tr></thead><tbody>
+         ${report.rows.map((row) => `<tr class="${row.ok ? "ok-row" : "bad-row"}"><td>${esc(row.title)}</td><td>${esc(row.expect.map(statusLabel).join("／"))}</td><td>${esc(statusLabel(row.status))}</td></tr>`).join("")}
        </tbody></table></div>`;
   return `
     <section class="section" style="margin-top:0">
-      <h2>原型自測</h2>
-      <p class="muted">正式實驗要 30 條路線 × 3 種人物再加壓力案例，共 120 則。這裡還沒有那些結果，也不會把目標值寫成已達成。</p>
-      <button class="btn" type="button" data-action="eval">執行 10 則自測</button>
+      <h2>自己測一下</h2>
+      <p class="muted">完整實驗要 120 個例子，這裡還沒做。下面只先確認幾種不該走的情況，不會被說成可以出發。</p>
+      <button class="btn" type="button" data-action="eval">跑 10 個例子</button>
       <div id="eval-out" style="margin-top:16px">${body}</div>
     </section>`;
 }
 
 function viewAbout() {
   const rows = [
-    ["①", "使用者", "新手自組隊、半經驗隊伍、帶隊的人。問題是行前要不要走、走到哪裡該回頭。"],
-    ["②", "互動", "這個網站：一句話、表單、示範情境。缺資料就追問，不先猜。"],
-    ["③", "代理人", "理解 → 規劃 → 取得 → 分析 → 生成 → 驗證。流程會顯示在每次規劃的上方。"],
-    ["④", "六項能力", "對話、知識、感知、分析、判斷、呈現。首頁的六張卡片對應到實際功能。"],
-    ["⑤", "資料與工具", "路線資料、中央氣象署鄉鎮一週預報、事先準備的惡劣天氣、知識卡。金鑰只放在環境變數，不進頁面。"],
-    ["⑥", "分析引擎", "步行時間、可走的時段、高山症篩檢、風險分數、三種走法。颱風和封閉不會被其他優點平均掉。"],
-    ["⑦", "呈現", "走法比較、海拔變化、裝備清單、緊急卡、資料出處、警示。"],
-    ["⑧", "領域", "臺灣高山，不是通用旅遊聊天。許可、床位、午後雷雨和高山症是硬的領域約束。"],
-    ["⑨", "程度", "已能查資料、分步檢查，並在不能進山時直接說不要出發。120 個案例的正式實驗還沒做。"],
-    ["⑩", "價值", "讓隊伍在出發前看到「為什麼不去」或「幾點前必須下來」，而且每個數字找得到來源。"],
+    ["①", "誰在用", "第一次組隊、一年爬幾次的人、帶隊的人。出發前要決定走不走，以及走到哪裡該回頭。"],
+    ["②", "怎麼操作", "這個網站可以寫一句話、填表，或點現成例子。缺資料會問，不會先猜。"],
+    ["③", "怎麼處理", "先聽你講，再查資料、計算、寫建議、核對出處。每次規劃上面都會列出這些步驟。"],
+    ["④", "會做的事", "問缺的資料、查出處、看天氣、算時間、該停就停、一次把結果攤開。首頁那六張卡就是這些。"],
+    ["⑤", "用哪些資料", "路線資料、氣象署這一週的鄉鎮預報、事先準備的壞天氣、知識卡。模型金鑰不放在網頁上。"],
+    ["⑥", "怎麼算", "步行時間、哪一段適合走、高山症、風險分數、三種走法。颱風和封閉不會被其他優點平均掉。"],
+    ["⑦", "畫面給什麼", "走法比較、高度變化、裝備、緊急卡、資料出處、該停的提醒。"],
+    ["⑧", "範圍", "只做臺灣高山，不是通用的旅遊聊天。許可、床位、午後雷雨和高山症會直接影響能不能走。"],
+    ["⑨", "做到哪", "已經能查資料、分步檢查，不能走時會直接說不要出發。120 個例子的正式實驗還沒做。"],
+    ["⑩", "有什麼用", "出發前看得到為什麼不去，或幾點前一定要下來。每個數字都找得到出處。"],
   ];
   return `
     <section class="section" style="margin-top:0">
-      <h2>對照課程架構</h2>
-      <p>這門課要的是一位會拿資料、會分析、會用領域知識、並且敢說不的代理人。山徑守護者把同一條架構用在高山行前決策。</p>
+      <h2>對照上課的十層</h2>
+      <p>這門課要一個會查資料、會算、也敢說不要去的做法。我們把它用在高山出發前。</p>
       <div class="grid-2">
         ${rows.map(([num, title, text]) => `<article class="card arch-item"><div class="num">${num}</div><div><h3>${esc(title)}</h3><p>${esc(text)}</p></div></article>`).join("")}
       </div>
       <article class="panel" style="margin-top:16px">
         <h3>誰做的、哪些還沒做</h3>
         <p>物聯網應用與資料分析，陳煥教授。組員：陳俊安、廖家暉、温偉成、郭冠良。</p>
-        <p>晴穩走法已接上中央氣象署鄉鎮未來一週預報。代表點是鄰近公所，不是山屋；這份資料沒有陣風和實測能見度，雷雨與能見度依天氣現象推估。出發日若超出這一週，就退回晴穩快照。颱風、午後雷雨、強風、步道封閉仍是可重現的壓力情境，不是那一天的預報。</p>
-        <p>「這次為什麼這樣判」會在伺服器有模型金鑰時，依分析結果來寫。沒有金鑰就只顯示計算結果。國家公園抽籤系統還沒接。120 個案例的對照實驗還沒做。風險分數的權重還沒請專家調整。這次不做現場感測裝置。</p>
-        <p>緊急電話只寫 119。各管理處分機以當天官方網頁為準，避免在緊急卡上放未經核對的號碼。</p>
+        <p>一般天氣已經接上中央氣象署鄉鎮未來一週的預報。地點用的是附近公所，不是山屋。這份資料沒有單獨的陣風和實測能見度，雷雨和能見度是照天氣描述估的。出發日若超出這一週，就改用事先準備的晴天。颱風、午後雷雨、強風、步道封閉是固定的假設，不是那一天的預報。</p>
+        <p>「這次為什麼這樣判」要伺服器有模型金鑰才會寫。沒有金鑰就只有計算結果。國家公園的抽籤還沒接上。120 個例子的對照還沒做。風險分數的比重還沒請有經驗的人調整。這次不做現場感測。</p>
+        <p>緊急電話只寫 119。各管理處的分機以當天官網為準，避免緊急卡上放沒核對過的號碼。</p>
       </article>
     </section>`;
 }
@@ -386,7 +391,6 @@ function renderResult(data) {
   return `
     ${talk ? `<div class="dialogue">${talk}</div>` : ""}
     <div class="verdict ${String(data.status).toLowerCase()}">
-      <p class="en">${esc(data.status)}</p>
       <h2>${esc(VERDICT[data.status] || data.status)}</h2>
       <p>${esc(data.decision.headline)}</p>
     </div>
@@ -497,7 +501,7 @@ function checklistHTML(list) {
 function emergencyHTML(card) {
   if (!card) return "";
   return `<article class="panel emergency" id="emergency">
-    <p class="en">OFFLINE CARD</p>
+    <p>離線也能看</p>
     <h3>${esc(card.route)} · ${esc(card.date)}</h3>
     <p>${esc(card.party)} · ${esc(VERDICT[card.verdict] || card.verdict)}</p>
     <p>${esc(card.headline)}</p>
@@ -605,7 +609,7 @@ async function submit(options = {}) {
     });
     if (!data || data.detail) {
       state.result = null;
-      state.error = "這次沒有算出決策包。請檢查日期、人數或路線。";
+      state.error = "這次沒算完。請檢查日期、人數或路線。";
     } else {
       state.result = data;
       state.picked = data.recommended_id;
