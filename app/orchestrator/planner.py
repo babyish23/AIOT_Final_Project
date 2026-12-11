@@ -1,6 +1,7 @@
 """Evidence-Grounded Trip Planning。LLM 的位置留給解釋；數字在這裡算出來。"""
 
 import math
+import os
 import time
 from datetime import date
 
@@ -18,6 +19,7 @@ from app.tools.ams import screen_ams
 from app.tools.hiking_time import estimate_segments
 from app.tools.optimizer import choose_three
 from app.tools.risk import aggregate, score_segment
+from app.llm import explain_decision
 from app.tools.weather import resolve_weather, slice_for_clock, window_score
 
 SCENARIO_LABEL = {
@@ -235,7 +237,7 @@ def _public_brief(brief: dict, route: dict | None) -> dict:
     }
 
 
-def plan(req: PlanRequest) -> dict:
+def plan(req: PlanRequest, *, explain: bool = True) -> dict:
     started = time.perf_counter()
     brief = _merge(req)
     route = route_by_id(brief["route_id"]) if brief.get("route_id") else None
@@ -377,7 +379,7 @@ def plan(req: PlanRequest) -> dict:
     state = {"NO_GO": "Blocked", "HOLD": "Hold", "CONDITIONAL": "Done", "GO": "Done"}[decision["verdict"]]
     card = _emergency(brief, route, decision, chosen, ams)
     profile = _profile(route)
-    return {
+    outcome = {
         "status": decision["verdict"],
         "state": state,
         "clarifying_question": None,
@@ -402,7 +404,43 @@ def plan(req: PlanRequest) -> dict:
         },
         "drivers": estimate["drivers"],
         "assumptions": estimate["assumptions"] + brief["assumptions"],
+        "explanation": None,
         "meta": _meta(brief["scenario"], brief["seed"], weather),
+    }
+    outcome["meta"]["llm"] = "skipped"
+    if explain:
+        text = explain_decision(_speech_packet(outcome))
+        if text:
+            outcome["explanation"] = text
+            outcome["meta"]["llm"] = "explained"
+        elif os.environ.get("LLM_API_KEY", "").strip():
+            outcome["meta"]["llm"] = "failed"
+    return outcome
+
+
+def _speech_packet(outcome: dict) -> dict:
+    chosen = next(item for item in outcome["candidates"] if item["id"] == outcome["recommended_id"])
+    return {
+        "status": outcome["status"],
+        "headline": outcome["decision"]["headline"],
+        "reasons": outcome["decision"]["reasons"],
+        "red_flags": [flag["message"] for flag in outcome["decision"]["red_flags"]],
+        "recommended": {
+            "name": chosen["name"],
+            "feasible": chosen["feasible"],
+            "risk": chosen["risk"]["score"],
+            "blocks": chosen.get("blocks") or [],
+        },
+        "evidence": [
+            {
+                "id": row["evidence_id"],
+                "claim": row["claim"],
+                "value": row["value"],
+                "source": row["source"]["name"],
+            }
+            for row in outcome["evidence"][:8]
+        ],
+        "weather": outcome["meta"]["weather_assumption"],
     }
 
 

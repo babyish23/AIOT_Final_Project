@@ -69,7 +69,7 @@ CASES = [
 def run() -> dict:
     rows = []
     for case in CASES:
-        outcome = plan(PlanRequest(**case["request"]))
+        outcome = plan(PlanRequest(**case["request"]), explain=False)
         status = outcome["status"]
         egr = None if outcome["audit"] is None else outcome["audit"]["egr"]
         question = (outcome["clarifying_question"] or {}).get("slot")

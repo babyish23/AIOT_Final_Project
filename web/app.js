@@ -292,7 +292,7 @@ function viewKnowledge() {
         <button class="btn dark" type="button" data-action="search">檢索</button>
       </div>
       <div class="grid-2" style="margin-top:16px">
-        <div>${hits.map((hit) => `<article class="card"><span class="tier">${esc(hit.tier)}</span><h3>${esc(hit.title)}</h3><p>${esc(hit.text)}</p><p class="muted">${esc(hit.source)} · ${esc(hit.observed_at)}</p></article>`).join("") || `<div class="panel">輸入問題後檢索。</div>`}</div>
+        <div>${state.knowledge?.answer ? `<article class="panel"><h3>協調者回答</h3><p>${esc(state.knowledge.answer)}</p></article>` : ""}${hits.map((hit) => `<article class="card"><span class="tier">${esc(hit.tier)}</span><h3>${esc(hit.title)}</h3><p>${esc(hit.text)}</p><p class="muted">${esc(hit.source)} · ${esc(hit.observed_at)}</p></article>`).join("") || `<div class="panel">輸入問題後檢索。</div>`}</div>
         <div>
           <article class="panel"><h3>這張圖現在怎麼答</h3>${facts.map((fact) => `<p><b>${esc(fact.question)}</b><br>${esc(fact.answer)}</p>`).join("") || "<p>選擇路線後會列出床位、封閉與水源三個時間問題。</p>"}</article>
           <article class="panel"><h3>節點</h3><div class="pipe">${nodes.map((node) => `<span>${esc(node.kind)} · ${esc(node.name)}</span>`).join("")}</div></article>
@@ -305,7 +305,7 @@ function viewSense() {
   return `
     <section class="section" style="margin-top:0">
       <h2>步道感測（模擬）</h2>
-      <p class="muted">這裡沒有接上真正的 ESP32。它示範的是：異常由規則主動跳出，不等使用者開口問。血氧不會被送去組成行程故事。</p>
+      <p class="muted">這是規則示範：異常會自己跳出來，不等使用者開口問。這些數字不是現場裝置傳回來的，也不會拿去改寫行程。</p>
       <div class="presets">
         ${["normal", "wind", "storm", "spo2"].map((name) => `<button class="chip ${state.senseScenario === name ? "on" : ""}" type="button" data-sense="${name}">${{ normal: "平穩", wind: "強風", storm: "降雨", spo2: "血氧下降" }[name]}</button>`).join("")}
       </div>
@@ -359,7 +359,7 @@ function viewAbout() {
         <h3>誰做的、哪些還沒做</h3>
         <p>物聯網應用與資料分析，陳煥教授。組員：陳俊安、廖家暉、温偉成、郭冠良。</p>
         <p>晴穩走法已接上中央氣象署鄉鎮未來一週預報。代表點是鄰近公所，不是山屋；這份資料沒有陣風和實測能見度，雷雨與能見度依天氣現象推估。出發日若超出這一週，就退回晴穩快照。颱風、午後雷雨、強風、步道封閉仍是可重現的壓力情境，不是那一天的預報。</p>
-        <p>國家公園抽籤系統還沒接。設計文件裡的 120 案例對照實驗還沒做。權重版本 w-v0.1 尚未經專家校準。感測仍是模擬。</p>
+        <p>協調者說明會在伺服器有 LLM_API_KEY 時，依分析引擎的結論來寫。沒有金鑰就只顯示計算結果。國家公園抽籤系統還沒接。設計文件裡的 120 案例對照實驗還沒做。權重版本 w-v0.1 尚未經專家校準。這次不做現場感測裝置。</p>
         <p>緊急電話只寫 119。各管理處分機以當天官方網頁為準，避免在緊急卡上放未經核對的號碼。</p>
       </article>
     </section>`;
@@ -380,6 +380,7 @@ function renderResult(data) {
       ${data.trace.map((step) => `<div class="step"><b>${esc(STAGES[step.stage] || step.stage)}</b><span>${esc(step.detail)}</span></div>`).join("")}
     </div>
     <p class="muted">${esc(data.meta.weather_assumption)} ${esc(data.meta.disclaimer)}</p>
+    ${data.explanation ? `<article class="panel"><h3>協調者說明</h3><p>${esc(data.explanation)}</p></article>` : `<p class="muted">${data.meta.llm === "failed" ? "這次沒有拿到模型說明，放行與否仍以計算引擎為準。" : "協調者說明還沒有模型金鑰，放行與否由計算引擎決定。"}</p>`}
     <div class="cards">
       ${data.candidates.map((item) => candidateCard(item, picked && item.id === picked.id, item.id === data.recommended_id, data.status)).join("")}
     </div>
